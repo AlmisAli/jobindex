@@ -2,9 +2,11 @@
 
 ## Status and purpose
 
-This is a candidate register, not an approved integration list. **Every candidate below is UNVERIFIED / NOT APPROVED.** No source research, API availability, permission, license interpretation, quota or working integration is asserted. Names identify possible research subjects only; they do not identify verified endpoints or authorize automated access. No ingestion or discovery execution is authorized by this document.
+This is a candidate register, not an approved integration list. **No source is approved or enabled.** Greenhouse, Lever, Ashby and Adzuna have an initial public-documentation evaluation; their employer/feed scope, permissions and operating conditions remain unresolved. The other eight categories remain unverified. Documentation findings are not live-endpoint tests, data licenses or authorization to ingest/discover sources.
 
 The [product requirements](product-requirements.md), [architecture](architecture.md), [roadmap](roadmap.md) and [ADRs](adr/) define the proposed product baseline. Prefer official APIs and authorized feeds when a source-specific review establishes that they are available and suitable. No source selection is decided here.
+
+See the [initial API and permission evaluation](sources/initial-api-evaluation.md), reviewed 2026-12-24, for evidence, method restrictions, product trade-offs and a conditional first-candidate recommendation. Status IN REVIEW means research has begun, not that access or republication is permitted.
 
 ## Candidate inventory
 
@@ -12,12 +14,12 @@ Each candidate requires its own completed evaluation record. Platforms may have 
 
 | Candidate | Exact URL / scoped resource | Status | Research and approval evidence |
 | --- | --- | --- | --- |
-| Greenhouse | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
-| Lever | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
-| Ashby | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
+| Greenhouse | [Job Board API documentation](https://docs.greenhouse.io/job-board.html); exact employer/board not selected | IN REVIEW / NOT APPROVED | [EVAL-GH-01](sources/initial-api-evaluation.md#eval-gh-01--greenhouse): documented public GETs; aggregation/content rights and numeric GET quota unresolved |
+| Lever | [Postings API documentation](https://github.com/lever/postings-api); exact employer/site/region not selected | IN REVIEW / NOT APPROVED | [EVAL-LV-01](sources/initial-api-evaluation.md#eval-lv-01--lever): conditional first technical candidate; no scoped content/access approval or numeric GET quota |
+| Ashby | [Partner guidance](https://developers.ashbyhq.com/docs/integration-partners); no provisioned feed | IN REVIEW / NOT APPROVED | [EVAL-AS-01](sources/initial-api-evaluation.md#eval-as-01--ashby): public Job Postings API aggregation rejected as a method; employer-opt-in partner feed requires approval |
 | Workday | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
 | SmartRecruiters | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
-| Adzuna | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
+| Adzuna | [API terms](https://developer.adzuna.com/docs/terms_of_service); Canadian search supported in published metadata, no account/plan | IN REVIEW / NOT APPROVED | [EVAL-AD-01](sources/initial-api-evaluation.md#eval-ad-01--adzuna): attributed display use documented; snippet/link, indexing/retention, product and applicable-terms constraints unresolved |
 | Simplify GitHub repositories | No exact repository, branch or path recorded | UNVERIFIED / NOT APPROVED | None recorded |
 | Simplify.jobs | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
 | Jobright GitHub repositories | No exact repository, branch or path recorded | UNVERIFIED / NOT APPROVED | None recorded |
@@ -59,7 +61,7 @@ These fields define what must be researched; they are not a finding that a parti
 2. **Authorize evaluation:** the human owner approves a bounded research/discovery activity and its access scope. Public documentation review and any network collection must stay within that scope; there is no blanket discovery crawl approval.
 3. **Collect evidence:** complete the source record, distinguish facts from unresolved questions, and evaluate permissions, product fit and security. Do not bypass authentication, CAPTCHAs, paywalls, quotas, robots restrictions or other access controls. Missing or conflicting permission blocks integration approval.
 4. **Human source approval:** obtain a documented decision covering exact resources, method, content usage, storage, attribution, limits and evidence validity. Approval for research is not approval for ingestion, and approval for retrieval is not automatically approval for redistribution.
-5. **Separate feature approval:** propose the adapter or discovery feature with acceptance/security criteria and receive human authorization before implementation or operation. Credentials, deployment, commit, push and merge retain their separate approval gates in the [development workflow](development-workflow.md).
+5. **Separate feature approval:** propose the adapter or discovery feature with acceptance/security criteria and receive human authorization before implementation or operation. Credentials, deployment, push and merge retain their separate approval gates. Verified local commits follow the owner's standing authorization in the [development workflow](development-workflow.md#standing-authorization-for-local-commits); commit authorization does not grant source rights.
 6. **Ongoing re-evaluation:** monitor approved change signals and re-review evidence under the source-specific approved review policy. No cadence is selected here. Evidence that is outdated, unavailable, contradictory or out of scope cannot justify continued access; suspend affected activity pending review.
 
 Automatic discovery may suggest candidates only within an approved discovery scope. It must not auto-promote candidates, inherit permission from a referring repository, or treat an approved domain as permission for arbitrary URLs, employers or subdomains. Security validation of a URL is separate from authorization to retrieve or publish its content.

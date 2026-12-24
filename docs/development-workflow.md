@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The foundation is documentation-only on `docs/project-foundation`. No runnable software, active branch protection, CI checks, deployed security controls or completed source evaluation is claimed here. Later source evaluation is bounded public-documentation research, not permission to ingest postings or deploy services.
+The documentation foundation was prepared on `docs/project-foundation`; the subsequent public-documentation source evaluation is on `docs/source-api-evaluation`. No runnable software, active branch protection, CI checks, deployed security controls or approved source integration is claimed. The [initial evaluation](sources/initial-api-evaluation.md) records observed API/terms evidence, not permission to ingest postings or deploy services.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 
@@ -17,7 +17,7 @@ After the foundation was presented for review, the owner authorized continued wo
 1. **Define the feature issue.** Describe the user outcome, scope/non-goals, dependencies, acceptance criteria, relevant risks, security criteria, verification plan and open design decisions. Link existing requirements and ADRs. An issue is a planning record, not permission to implement. If issue tooling is unavailable, retain an honest draft without inventing a number or URL.
 2. **Resolve decisions with the human.** Present meaningful alternatives, trade-offs and a recommendation, one decision at a time. Record approved choices in ADRs. Keep unapproved auth, hosting, queue/scheduler, schema, API, source choices, limits and performance budgets open. A library or infrastructure choice is not authorized simply because it makes drafting or implementation easier.
 3. **Obtain feature approval.** Confirm the human-approved scope and acceptance criteria before implementation. A documentation approval authorizes documentation only. Source research, network ingestion, credentials, deployments and other external effects require their own applicable authorization.
-4. **Work on a feature branch.** Keep `main` stable; do not implement directly on it. Use a descriptive feature branch tied to the real issue when one exists. The current branch is `docs/project-foundation`; do not create artificial branches or commits to simulate progress. Coordinate file ownership when multiple assistants are used.
+4. **Work on a feature branch.** Keep `main` stable; do not implement directly on it. Use a descriptive feature branch tied to the real issue when one exists, such as `docs/project-foundation` for the foundation or `docs/source-api-evaluation` for source research. Do not create artificial branches or commits to simulate progress. Coordinate file ownership when multiple assistants are used.
 5. **Implement only approved scope.** Maintain requirements, ADRs, threat/security documentation and tests alongside the feature. Avoid unrelated rewrites and preserve user changes. Record known limitations and technical debt without pretending an incomplete acceptance criterion is finished. An uncertain requirement goes back to human decision, not a silent shortcut.
 6. **Verify and present evidence.** For implementation features, report actual unit/integration and feature smoke outcomes, security review, relevant measurements and limitations under the testing strategy. For the current documentation feature, drafting runs no tests or formatters; the coordinating reviewer performs the final appropriate documentation review and reports what was actually checked. Never label planned checks as executed.
 7. **Review evidence and commit completed work.** Inspect actual changes, verification results or explicit not-run status, unresolved risks and the conventional commit message. Under the standing local-commit authorization, commit cohesive verified work without asking for per-commit review, then report the result. Human feature acceptance remains distinct from a local commit; neither automated checks nor a commit authorize publication or waive unresolved design decisions.
@@ -47,13 +47,13 @@ For later executable features, agreed checks must pass before requesting merge u
 
 Use a meaningful conventional commit type and concise summary appropriate to actual changes, such as `docs:`, `feat:`, `fix:` or `test:`. Group cohesive completed work; split only when there is a real reviewable boundary. Link an issue only after it exists; do not fabricate an issue number, author, timestamp, review or co-author identity. Do not backdate, pad empty commits or split changes solely to inflate activity.
 
-For this documentation-only feature, the proposed commit message is:
+The foundation was committed locally as `09c766f` with this message:
 
 ```text
 docs: establish project requirements and security baseline
 ```
 
-The owner has granted standing authorization for local commits after verification. This message identifies the cohesive foundation commit; it does not authorize a push, merge or deployment.
+The owner has granted standing authorization for local commits after verification. Later features use messages matching their actual changes; this authorization does not permit a push, merge or deployment.
 
 ## AI transparency and public-repository hygiene
 
@@ -61,9 +61,11 @@ Document AI assistance in the feature issue or PR: what was drafted or implement
 
 Before any proposed public change, inspect for secrets, identifying personal data, proprietary inputs, third-party data rights and misleading claims. Use synthetic examples and permitted fixtures. If sensitive material is discovered, stop publication and follow an approved remediation process; do not place the material into an issue or PR as a demonstration. No secret-management system, scanner, CI workflow or access-control configuration is installed by this document.
 
-## Current feature issue draft
+## Foundation feature issue draft
 
 The GitHub CLI (`gh`) is unavailable in the current environment. **No issue has been created**, and no issue number or URL is assigned. This draft is usable through an approved GitHub interface when the human authorizes issue creation; do not install tools or invent an issue reference as a workaround.
+
+This draft records foundation scope before subsequent source research. Current source statuses live in the register; the later evaluation has its own [uncreated issue brief](sources/initial-api-evaluation.md#feature-issue-brief--not-created-on-github). Historical unverified-source criteria below are not a claim that no later research occurred.
 
 ### Title
 

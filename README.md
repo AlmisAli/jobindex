@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: documentation foundation only.** No runnable application, ingestion integration, database, public API or deployment exists. Candidate sources are not authorized merely by appearing in this repository.
+**Status: documentation foundation and initial source evaluation.** No runnable application, ingestion integration, database, public API or deployment exists. No job source is approved or enabled.
 
 ## Product direction
 
@@ -32,7 +32,8 @@ These are approved design choices, not implemented controls. Scheduling, source 
 | [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats and residual risks |
 | [Access-control matrix](docs/access-control-matrix.md) | Planned least-privilege identities and permissions |
 | [Testing strategy](docs/testing-strategy.md) | Behavioral verification and measurement methodology |
-| [Source evaluation register](docs/source-evaluation-register.md) | Permission gates and unverified integration candidates |
+| [Source evaluation register](docs/source-evaluation-register.md) | Candidate status, source permissions and approval gates |
+| [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
 Database schema, API contracts and deployment instructions will be added with their approved designs rather than documented speculatively. There are no setup commands or test results for an application that does not yet exist.
@@ -45,6 +46,6 @@ The repository is intended to be public. Do not add secrets, personal informatio
 
 ## AI assistance
 
-This documentation foundation was drafted with an AI coding assistant, including delegated documentation drafting, from user-provided requirements and user-approved architectural decisions. The user retains final authority over architecture, features, commits and deployment. This statement records assistance, not human review or approval of the resulting text; review status belongs in the associated feature/PR.
+The documentation foundation and initial source evaluation were prepared with an AI coding assistant, including delegated documentation drafting and read-only research, from user-provided requirements and user-approved architectural decisions. The coordinating assistant reviewed delegated findings; that is not human approval or source authorization. The user retains final authority over architecture, features and deployment, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
 
 No source authorization, runtime security assessment, production-readiness claim or performance benchmark is implied by AI-generated documentation.
