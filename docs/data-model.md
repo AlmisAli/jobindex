@@ -2,24 +2,24 @@
 
 ## Status and scope
 
-Status: **proposal for owner review, not an accepted schema or an implementation**. Prepared 2026-12-24 after the owner authorized the next design step. No Django models, migrations, database, ingestion command, fixtures on disk or live adapter exist. Local documentation commits do not authorize those implementations.
+Status: **identity split accepted; detailed schema and executable feature still proposed**. The owner approved separate `Job` and `SourcePosting` identities after the explicit choice; [ADR 0006](adr/0006-posting-identity.md) records that scope. This design was prepared 2026-12-24. No Django models, migrations, database, ingestion command, fixtures on disk or live adapter exist. Identity approval and local documentation commits do not approve every proposed field or authorize those implementations.
 
 Design one shared representation and a network-free path for demonstrating it with original synthetic records. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). This design does not select Lever or any other provider, change the approved product scope, or satisfy the authorized-source acceptance gate for M1.
 
 Baseline: [requirements](product-requirements.md), [architecture](architecture.md), [eligibility ADR](adr/0005-canadian-eligibility.md), [security requirements](security-requirements.md), [access matrix](access-control-matrix.md) and [testing strategy](testing-strategy.md). The approved PostgreSQL/Django direction remains unchanged.
 
-## First decision: source identity versus job identity
+## Accepted decision: source identity versus job identity
 
-**Recommend separate `Job` and `SourcePosting` records.** A job is the grouping identity; a source posting is one provider/tenant's independently attributed representation. Keep content and evidence on the source posting rather than copying a supposedly authoritative title, salary or description onto the job.
+**Use separate `Job` and `SourcePosting` records, as approved by the owner.** A job is the grouping identity; a source posting is one provider/tenant's independently attributed representation. Keep content and evidence on the source posting rather than copying a supposedly authoritative title, salary or description onto the job.
 
 | Alternative | Benefit | Cost and risk |
 | --- | --- | --- |
-| Separate job identity and source postings, recommended | Preserves conflicting evidence and attribution; source refreshes do not redefine grouped identity; supports future deduplication and saved-job references without replacing source keys | One extra table and foreign key; future grouping and public representative selection still require their own approved policies |
+| Separate job identity and source postings, accepted | Preserves conflicting evidence and attribution; source refreshes do not redefine grouped identity; supports future deduplication and saved-job references without replacing source keys | One extra table and foreign key; future grouping and public representative selection still require their own approved policies |
 | Source postings only until M2 | Smallest first persistence model; no grouping relation yet | Canonical identity must be introduced later, with a migration and revised references; does not by itself address cross-source grouping |
 
 The first synthetic slice would create one job for each new source posting. It would **not** match jobs by title, employer, URL, description or similarity. A future approved duplicate policy may regroup postings; no matching algorithm, employer entity-resolution system, merge history or automatic field fusion is selected here. Similar titles are not evidence of identity.
 
-Owner decision needed before implementation: approve this split or select the source-only alternative. The remainder is a concrete proposed contract for the recommended split, not evidence that the owner has accepted every field or policy. Record an accepted schema decision in an ADR only after that approval.
+The owner selected the split; [ADR 0006](adr/0006-posting-identity.md) is the accepted identity decision. The remaining sections are a concrete proposed contract for that model, not evidence that every field, policy or executable feature has been accepted.
 
 ## Proposed relationships
 
@@ -132,6 +132,20 @@ After schema and executable-feature approval, demonstrate this path in a disposa
 
 Command names, dependency/package tooling, supported Python/Django/PostgreSQL versions, local database provisioning and exact safety/resource limits require the next runtime-foundation design. This document supplies no executable setup instructions and does not silently select those mechanisms. Approval of a synthetic path does not approve a live adapter or relax SEC-006 through SEC-011.
 
+### Local runtime preflight and next choice
+
+Observed on the development workstation, 2026-12-24; these are command results, not a configured project environment:
+
+- `py -3.12 --version` reports Python 3.12.10; `py -3.12 -m pip --version` reports pip 25.0.1.
+- Plain `python --version` reports Python 3.11.7. Future setup instructions must explicitly select the intended interpreter rather than assume `python` and `py` agree.
+- `docker --version` reports client 29.2.1 and `docker context show` reports `desktop-linux`.
+- The Docker server-version query fails because the local Docker Desktop Linux engine pipe is absent. No available daemon or running database was demonstrated. The assistant did not start Docker Desktop, pull images or create containers.
+- `uv` and `psql` were not found on the current command path. This does not establish that they are absent from every location on the machine.
+
+Next material choice: run Django in a Windows virtual environment with PostgreSQL in a local Docker container, or run both Django and PostgreSQL through Docker Compose. Recommend the host virtual environment plus containerized database initially: reuse the available Python/pip tools, keep debugging direct, and avoid creating an application image before deployment design needs one. The trade-off is host-interpreter dependence; full Compose gives a more uniform Linux runtime at the cost of an application image and Windows bind-mount/debugging setup.
+
+Both options need the local Docker engine available before a PostgreSQL smoke run. Containerized local development is not selected by this preflight. Versions, dependency-locking method, detailed schema and executable acceptance criteria still need the runtime-feature design; no installation or application implementation is authorized by the observations above.
+
 ### Illustrative synthetic record
 
 This is a proposed normalized record example, not an existing executable fixture or a wire/API contract. Run metadata comes from the local coordinator, separately from the record. Expected decisions are independently declared acceptance labels, not adapter-supplied publication authority.
@@ -221,4 +235,4 @@ No live source permission, approved technology taxonomy, deduplication policy, s
 - **Non-goals:** Implementing models, migrations, fixtures, commands, adapters, search, accounts, scheduling, concurrency coordination, CI, infrastructure or source permissions; narrowing the required final product.
 - **Acceptance:** Proposal separates accepted requirements from new choices; compares identity alternatives; covers DM-01–DM-14; maintains source rights and safety gates; documentation renders and local links resolve; no runtime or executed-scenario claim.
 - **Verification:** Render Markdown and check local links/fragments, parse the illustrative JSON, check synthetic URL/identity/unknown-value consistency, and review the proposal against linked requirements. No ingestion/application/security tests or performance measurements are implied.
-- **Review and AI disclosure:** Drafted and reviewed by the coordinating AI assistant against existing repository documents. No human schema acceptance, independent reviewer, issue number or remote publication is claimed. Owner approval of the identity/schema choice remains pending; verified local documentation commits follow standing authorization.
+- **Review and AI disclosure:** Drafted and reviewed by the coordinating AI assistant against existing repository documents. The owner subsequently accepted only the separate job/source identity model, recorded in ADR 0006. Detailed schema and executable-feature approval remain pending. No independent reviewer, issue number, remote publication or implemented behavior is claimed; verified local documentation commits follow standing authorization.

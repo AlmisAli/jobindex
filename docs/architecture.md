@@ -11,6 +11,7 @@ Status: approved direction; not an implemented or deployed system. Modules and r
 | [0003](adr/0003-storage-and-search.md) | PostgreSQL authoritative storage and initial full-text search |
 | [0004](adr/0004-frontend.md) | Django templates, selective HTMX |
 | [0005](adr/0005-canadian-eligibility.md) | Evidence-based Canadian eligibility |
+| [0006](adr/0006-posting-identity.md) | Separate grouped job identity from source-scoped posting identity; initially singleton groups |
 
 ## Components and flows
 
@@ -64,14 +65,14 @@ The unified representation must distinguish source identities from canonical/gro
 
 Untrusted source descriptions are data, never templates, executable markup or database query fragments. Unknown salary, location and seniority remain unknown. Canadian eligibility follows ADR 0005 in ingestion and every public read path.
 
-The [source-neutral data-model proposal](data-model.md) compares separate grouped job/source identities with a source-only first model, and specifies proposed provenance, update and synthetic-ingestion semantics. It is documentation for owner review, not an accepted schema, implemented worker or source approval. A schema ADR follows the owner's decision rather than recording the assistant's recommendation as accepted.
+The owner accepted separate grouped job/source identities in [ADR 0006](adr/0006-posting-identity.md). The [data-model document](data-model.md) retains proposed detailed fields, provenance, update and synthetic-ingestion semantics for review. Those details are not an accepted complete schema, implemented worker or source approval; the identity decision does not waive the remaining design gates.
 
 ## Deliberately open decisions
 
 - Exact module/package structure, Python/Django/PostgreSQL versions and dependencies.
 - First authorized source, access method and source-specific limits.
 - Scheduling, work dispatch, concurrency coordination and retry/expiry policies.
-- Canonical schema, database roles, duplicate matching and search ranking/filter contracts.
+- Detailed posting schema, database roles, duplicate matching and search ranking/filter contracts.
 - Identity/authentication, alert provider and personal-data retention.
 - Hosting, private administrative access mechanism, CI/CD implementation, secret storage and backups.
 - Numeric latency, freshness, availability, throughput and cost budgets.

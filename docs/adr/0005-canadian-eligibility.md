@@ -33,4 +33,4 @@ Cover Canadian offices, Canada-remote, unrestricted worldwide, US-only, remote-w
 
 See examples in [product requirements](../product-requirements.md) and the [testing strategy](../testing-strategy.md). Technology-role classification remains a separate open product decision.
 
-Previous: [ADR 0004](0004-frontend.md). Return to [architecture](../architecture.md).
+Previous: [ADR 0004](0004-frontend.md). Next: [ADR 0006](0006-posting-identity.md). Return to [architecture](../architecture.md).

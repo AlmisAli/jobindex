@@ -36,7 +36,7 @@ Depends on M0 and a completed permission review for a specific source/employer s
 
 Features in proposed order:
 1. Evaluate candidate sources and obtain verifiable authorization/access conditions; select one.
-2. Design unified schema, source registry, eligibility representation and provenance; the [current proposal](data-model.md) awaits the owner's identity/schema decision.
+2. Design unified schema, source registry, eligibility representation and provenance; [ADR 0006](adr/0006-posting-identity.md) accepts the job/source identity split, while detailed schema and runtime decisions in the [current design](data-model.md) remain pending.
 3. Establish minimum project/runtime foundation with secure configuration and appropriate CI checks.
 4. Implement one adapter and shared validation/normalization path under outbound restrictions.
 5. Persist repeatable ingestion results and expose private operational status.

@@ -15,6 +15,7 @@ Expansion to other countries and industries is a future capability, not part of 
 - [PostgreSQL and its full-text search](adr/0003-storage-and-search.md).
 - [Django templates with selective HTMX](adr/0004-frontend.md).
 - [Explicit Canadian eligibility](adr/0005-canadian-eligibility.md).
+- [Separate job and source posting identity](adr/0006-posting-identity.md), initially singleton groups without automatic merging.
 
 ## Functional requirements
 
@@ -79,7 +80,7 @@ Not initially proposed: hosted job applications/resumes, employer billing, appli
 
 - Define technology-role classification and candidate-facing filter meanings, including salary currency/period and unknown values.
 - Choose the first source only after its [evaluation](source-evaluation-register.md); no candidate is pre-authorized.
-- Set canonical identity/deduplication rules, schema, expiration evidence and timestamp semantics before M1/M2 implementation.
+- Detail the schema around the approved job/source identity split, including duplicate policy, expiration evidence and timestamp semantics before M1/M2 implementation.
 - Choose scheduling/job execution, authentication, notification delivery and hosting when requirements justify them.
 - Set measurable relevance, freshness, throughput, latency, availability, retention and cost targets before the associated feature is accepted.
 

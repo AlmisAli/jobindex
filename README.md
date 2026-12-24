@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: documentation foundation, initial source evaluation and a proposed data model.** No runnable application, ingestion integration, database, public API or deployment exists. No job source is approved or enabled; the schema proposal is not yet accepted.
+**Status: documentation, initial source evaluation and an approved posting identity split.** No runnable application, ingestion integration, database, public API or deployment exists. No job source is approved or enabled; detailed schema and runtime design remain proposed.
 
 ## Product direction
 
@@ -17,8 +17,9 @@ Canadian eligibility requires an explicit Canadian location or remote eligibilit
 - PostgreSQL for authoritative data and initial full-text search.
 - Django templates with selective HTMX.
 - Public web/API separated from private storage, workers and administrative services, with least-privilege process identities.
+- Separate grouped `Job` identity from source-scoped `SourcePosting` facts and provenance; initially one job per source posting, without automatic merging.
 
-These are approved design choices, not implemented controls. Scheduling, source integrations, identity, schema, hosting and numerical service targets are not yet selected.
+These are approved design choices, not implemented controls. Scheduling, source integrations, account identity, detailed schema, local runtime provisioning, hosting and numerical service targets are not yet selected.
 
 ## Documentation
 
@@ -27,8 +28,8 @@ These are approved design choices, not implemented controls. Scheduling, source 
 | [Product requirements](docs/product-requirements.md) | Functional/non-functional requirements, scope and unresolved semantics |
 | [Roadmap](docs/roadmap.md) | Feature dependencies, milestones and review gates |
 | [Architecture](docs/architecture.md) | Components, flows, private boundaries and open decisions |
-| [Proposed posting data model](docs/data-model.md) | Source/canonical identity alternatives, provenance, update semantics and a network-free synthetic-ingestion contract; owner decision pending |
-| [Architecture decisions](docs/adr/0001-architecture.md) | Start of five approved ADRs; each links to the next |
+| [Posting data-model design](docs/data-model.md) | Accepted job/source identity split; proposed detailed fields, update semantics and synthetic-ingestion path; observed runtime prerequisites |
+| [Architecture decisions](docs/adr/0001-architecture.md) | Approved ADRs; each links to the next |
 | [Security requirements](docs/security-requirements.md) | Required controls and phased verification |
 | [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats and residual risks |
 | [Access-control matrix](docs/access-control-matrix.md) | Planned least-privilege identities and permissions |
