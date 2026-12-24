@@ -16,6 +16,7 @@ Expansion to other countries and industries is a future capability, not part of 
 - [Django templates with selective HTMX](adr/0004-frontend.md).
 - [Explicit Canadian eligibility](adr/0005-canadian-eligibility.md).
 - [Separate job and source posting identity](adr/0006-posting-identity.md), initially singleton groups without automatic merging.
+- [Host virtualenv and local containerized PostgreSQL](adr/0007-local-development-runtime.md); implemented local readiness is a prerequisite, not completed posting ingestion.
 
 ## Functional requirements
 

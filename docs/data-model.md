@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Status: **identity split accepted; detailed schema and executable feature still proposed**. The owner approved separate `Job` and `SourcePosting` identities after the explicit choice; [ADR 0006](adr/0006-posting-identity.md) records that scope. This design was prepared 2026-12-24. No Django models, migrations, database, ingestion command, fixtures on disk or live adapter exist. Identity approval and local documentation commits do not approve every proposed field or authorize those implementations.
+Status: **identity split accepted; detailed posting schema and synthetic-ingestion feature still proposed**. The owner approved separate `Job` and `SourcePosting` identities in [ADR 0006](adr/0006-posting-identity.md), then the host Django/containerized PostgreSQL runtime in [ADR 0007](adr/0007-local-development-runtime.md). Local database readiness is implemented; posting models, migrations, ingestion commands, fixture files and live adapters are not. This design was prepared 2026-12-24. Runtime approval does not approve every proposed posting field or ingestion policy.
 
 Design one shared representation and a network-free path for demonstrating it with original synthetic records. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). This design does not select Lever or any other provider, change the approved product scope, or satisfy the authorized-source acceptance gate for M1.
 
@@ -130,21 +130,13 @@ After schema and executable-feature approval, demonstrate this path in a disposa
 5. Repeat unchanged input, change a field, introduce a malformed record, change geographic restrictions, provide explicit closure, and omit a record from an incomplete run. Verify the expected state transitions below.
 6. Destroy only the disposable dataset created for this demonstration. No production cleanup commands, outbound request, public server or deployment is part of this path.
 
-Command names, dependency/package tooling, supported Python/Django/PostgreSQL versions, local database provisioning and exact safety/resource limits require the next runtime-foundation design. This document supplies no executable setup instructions and does not silently select those mechanisms. Approval of a synthetic path does not approve a live adapter or relax SEC-006 through SEC-011.
+The [local runtime](local-development.md) now supplies a host virtual environment, locked dependencies and containerized PostgreSQL. Posting-ingestion command/interface, field/resource bounds, retention, transaction/replay recovery and executable acceptance still need the separate schema/ingestion design. Local database readiness does not satisfy the ingestion security gates or authorize a live adapter.
 
-### Local runtime preflight and next choice
+### Accepted local runtime
 
-Observed on the development workstation, 2026-12-24; these are command results, not a configured project environment:
+The owner selected host Django in a virtual environment with PostgreSQL in Docker, rather than an application container. Docker Desktop was started and the real database/readiness/privilege scenarios were exercised. [ADR 0007](adr/0007-local-development-runtime.md) records the decision; [local development](local-development.md) records exact setup, credential separation, versions, evidence and limitations, including the installed interpreter's older micro release.
 
-- `py -3.12 --version` reports Python 3.12.10; `py -3.12 -m pip --version` reports pip 25.0.1.
-- Plain `python --version` reports Python 3.11.7. Future setup instructions must explicitly select the intended interpreter rather than assume `python` and `py` agree.
-- `docker --version` reports client 29.2.1 and `docker context show` reports `desktop-linux`.
-- The Docker server-version query fails because the local Docker Desktop Linux engine pipe is absent. No available daemon or running database was demonstrated. The assistant did not start Docker Desktop, pull images or create containers.
-- `uv` and `psql` were not found on the current command path. This does not establish that they are absent from every location on the machine.
-
-Next material choice: run Django in a Windows virtual environment with PostgreSQL in a local Docker container, or run both Django and PostgreSQL through Docker Compose. Recommend the host virtual environment plus containerized database initially: reuse the available Python/pip tools, keep debugging direct, and avoid creating an application image before deployment design needs one. The trade-off is host-interpreter dependence; full Compose gives a more uniform Linux runtime at the cost of an application image and Windows bind-mount/debugging setup.
-
-Both options need the local Docker engine available before a PostgreSQL smoke run. Containerized local development is not selected by this preflight. Versions, dependency-locking method, detailed schema and executable acceptance criteria still need the runtime-feature design; no installation or application implementation is authorized by the observations above.
+This completes the local runtime prerequisite, not the posting schema or synthetic-ingestion path below. Source rights, classification and public publication remain unchanged.
 
 ### Illustrative synthetic record
 
@@ -222,7 +214,7 @@ Workers may mutate only scoped ingestion/job data, not authorization decisions, 
 | FR-05; SEC-016 | Composite uniqueness, per-record transaction, replay/ordering contract, honest partial runs | Actual repeated/changed/failed synthetic persistence; interruption proof, not mocked database echoes |
 | FR-07, FR-08, FR-09, FR-11, FR-17 | Stable grouping anchor and lifecycle/publication requirements only | Later approved expiry, duplicate policy and search/UI/API evidence; not delivered by this design or synthetic persistence |
 
-Before executable work: owner schema/feature approval; runtime/tooling design; bounded validation limits; disposable database safeguards; retention for local execution output; replay/recovery and transaction design; actual PostgreSQL smoke plan. Before live work additionally: scoped source rights, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention and applicable ingestion security gates. Before public work additionally: technology classification, freshness/group representative rules, public data contract, search consistency, grants and public-surface security gates.
+Before executable posting ingestion: owner schema/feature approval; bounded validation limits; disposable dataset safeguards and retention; replay/recovery and transaction design; an actual PostgreSQL ingestion smoke plan. The local runtime is available but proves none of those ingestion behaviors. Before live work additionally: scoped source rights, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention and applicable ingestion security gates. Before public work additionally: technology classification, freshness/group representative rules, public data contract, search consistency, grants and public-surface security gates.
 
 No live source permission, approved technology taxonomy, deduplication policy, scheduler, deployment, search ranking or public contract is inferred from this proposal.
 
@@ -235,4 +227,4 @@ No live source permission, approved technology taxonomy, deduplication policy, s
 - **Non-goals:** Implementing models, migrations, fixtures, commands, adapters, search, accounts, scheduling, concurrency coordination, CI, infrastructure or source permissions; narrowing the required final product.
 - **Acceptance:** Proposal separates accepted requirements from new choices; compares identity alternatives; covers DM-01–DM-14; maintains source rights and safety gates; documentation renders and local links resolve; no runtime or executed-scenario claim.
 - **Verification:** Render Markdown and check local links/fragments, parse the illustrative JSON, check synthetic URL/identity/unknown-value consistency, and review the proposal against linked requirements. No ingestion/application/security tests or performance measurements are implied.
-- **Review and AI disclosure:** Drafted and reviewed by the coordinating AI assistant against existing repository documents. The owner subsequently accepted only the separate job/source identity model, recorded in ADR 0006. Detailed schema and executable-feature approval remain pending. No independent reviewer, issue number, remote publication or implemented behavior is claimed; verified local documentation commits follow standing authorization.
+- **Review and AI disclosure:** Drafted and reviewed by the coordinating AI assistant against existing repository documents. The owner accepted the separate job/source identity model (ADR 0006) and local runtime layout (ADR 0007). Detailed posting schema and synthetic-ingestion approval remain pending. The separate local-runtime feature has its own implementation evidence; no implemented posting behavior, independent review, issue number or remote publication is claimed here.

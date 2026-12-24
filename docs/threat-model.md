@@ -2,9 +2,9 @@
 
 ## Status, scope and security objectives
 
-This is an initial design threat model for documentation review. It does not describe a deployed system, demonstrate that a control works or authorize a source integration. Every mitigation below is a requirement for later approved implementation. No penetration test, dependency scan, permission investigation or restore exercise is claimed.
+This is the target-system threat model, not a deployed-system assessment or source approval. The [local runtime](local-development.md#executed-verification) has scoped readiness, role-denial and Python-dependency evidence; broader mitigations below remain requirements unless independently evidenced. No penetration test, full infrastructure vulnerability assessment or restore exercise is claimed.
 
-Approved architecture: a Python/Django modular monolith serving templates and selective HTMX, PostgreSQL as authoritative storage and initial full-text search, and separately running isolated ingestion workers. Databases, workers, administration and any future queue or separate search service remain private. Accounts, saved jobs/searches and alerts are retained target scope but are planned capabilities, not existing services. Exact hosting, identity, schema, API, source integrations, scheduling and tooling are open.
+Approved architecture: a Python/Django modular monolith serving templates and selective HTMX, PostgreSQL as authoritative storage and initial full-text search, and separately running isolated ingestion workers. The local-only implementation currently exposes loopback readiness and PostgreSQL, not public search or workers. Accounts, saves/searches and alerts remain target scope. Hosting, account identity, detailed posting schema, public API, source integrations and scheduling are open; [ADR 0007](adr/0007-local-development-runtime.md) records the local runtime/tooling boundary.
 
 Security objectives are to:
 

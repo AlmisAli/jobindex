@@ -2,7 +2,7 @@
 
 ## Status and interpretation
 
-This is a planned authorization contract, not an inventory of configured accounts or deployed controls. No account, database role, network rule, authentication provider or deployment exists by virtue of this document. Relevant controls must be implemented and evidenced before the associated [security gate](security-requirements.md#acceptance-gates-and-evidence).
+This is the target authorization contract, not an inventory of deployed controls. The [local runtime](local-development.md#database-privilege-boundary) configures and exercises separate bootstrap/migration/runtime database identities only; it does not implement all human/service capabilities below. Relevant controls require evidence before their associated [security gate](security-requirements.md#acceptance-gates-and-evidence).
 
 The approved architecture is a Django modular monolith with separately running isolated ingestion workers and private PostgreSQL. Templates and selective HTMX do not change the authorization boundary: every request must receive the same server-side checks as an API call. See [architecture](architecture.md), [security requirements](security-requirements.md), [threat model](threat-model.md) and [product requirements](product-requirements.md).
 

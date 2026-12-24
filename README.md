@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: documentation, initial source evaluation and an approved posting identity split.** No runnable application, ingestion integration, database, public API or deployment exists. No job source is approved or enabled; detailed schema and runtime design remain proposed.
+**Status: runnable local Django/PostgreSQL readiness, with documented requirements and source research.** The host virtual environment and loopback-only Docker database are implemented and smoke-verified. Posting models, ingestion, search, accounts and deployment are not implemented. No job source is approved or enabled.
 
 ## Product direction
 
@@ -18,8 +18,9 @@ Canadian eligibility requires an explicit Canadian location or remote eligibilit
 - Django templates with selective HTMX.
 - Public web/API separated from private storage, workers and administrative services, with least-privilege process identities.
 - Separate grouped `Job` identity from source-scoped `SourcePosting` facts and provenance; initially one job per source posting, without automatic merging.
+- Local development: host Python virtual environment and containerized PostgreSQL; no application image selected.
 
-These are approved design choices, not implemented controls. Scheduling, source integrations, account identity, detailed schema, local runtime provisioning, hosting and numerical service targets are not yet selected.
+The local runtime implements a limited subset of these choices, not the complete target architecture or production safeguards. Scheduling, source integrations, account identity, detailed posting schema, hosting and numerical service targets remain open.
 
 ## Documentation
 
@@ -28,6 +29,7 @@ These are approved design choices, not implemented controls. Scheduling, source 
 | [Product requirements](docs/product-requirements.md) | Functional/non-functional requirements, scope and unresolved semantics |
 | [Roadmap](docs/roadmap.md) | Feature dependencies, milestones and review gates |
 | [Architecture](docs/architecture.md) | Components, flows, private boundaries and open decisions |
+| [Local development](docs/local-development.md) | Executable Windows setup, credentials, database roles, readiness endpoint, dependency maintenance and actual verification evidence |
 | [Posting data-model design](docs/data-model.md) | Accepted job/source identity split; proposed detailed fields, update semantics and synthetic-ingestion path; observed runtime prerequisites |
 | [Architecture decisions](docs/adr/0001-architecture.md) | Approved ADRs; each links to the next |
 | [Security requirements](docs/security-requirements.md) | Required controls and phased verification |
@@ -38,16 +40,16 @@ These are approved design choices, not implemented controls. Scheduling, source 
 | [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
-The posting schema and synthetic-ingestion path are documented as proposals for review, not implemented features. API contracts, executable setup and deployment instructions require their own approved designs. There are no setup commands or test results for an application that does not yet exist.
+Start with [local development instructions](docs/local-development.md) to run `GET /health/ready/` against PostgreSQL. The posting schema and synthetic-ingestion path remain proposals, not implemented features. Public search/API contracts and deployment require their own approved designs.
 
 ## Development and review
 
 Work proceeds incrementally: feature issue, requirements and security criteria, design approval, feature branch, implementation, real verification and documentation. Main stays stable. The owner has granted standing authorization for local commits without per-commit review; pushes, merges and deployment still need separate approval. Unresolved architectural decisions remain with the owner. No artificial contribution history or fabricated metrics.
 
-The repository is intended to be public. Do not add secrets, personal information or unauthorized datasets. No project license has been selected in this documentation feature; public visibility alone is not a reuse license. Source-data permissions are evaluated separately from the software license.
+The repository is intended to be public. Do not add secrets, personal information or unauthorized datasets. No project software license has been selected; public visibility alone is not a reuse license. Source-data permissions are evaluated separately.
 
 ## AI assistance
 
-The documentation foundation, initial source evaluation and data-model proposal were prepared with an AI coding assistant, including delegated documentation drafting and read-only research for earlier features. The coordinating assistant reviewed delegated findings and drafted the schema proposal; that is not human approval or source authorization. The user retains final authority over architecture, features and deployment, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
+Documentation, source research, the schema proposal and the local runtime were prepared with an AI coding assistant. Earlier features included delegated drafting/read-only research; the coordinating assistant implemented and exercised this runtime directly. AI review and passing checks are not human feature acceptance or source authorization. The user retains final authority over architecture, features and deployment, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
 
-No source authorization, runtime security assessment, production-readiness claim or performance benchmark is implied by AI-generated documentation.
+The local instructions identify the exercised controls and their limits. No live-source authorization, full security assessment, production-readiness claim or indexer performance benchmark is implied.

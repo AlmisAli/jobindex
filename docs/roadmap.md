@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: proposed sequencing under the approved architecture. Authorized documentation work now includes the foundation, initial source evaluation and source-neutral data-model proposal. Implementation milestones remain gated: each feature is separately designed, approved, implemented and reviewed; completing one does not authorize the next.
+Status: proposed sequencing under the approved architecture. Requirements/source research and the job/source identity decision are documented; the separately approved local Django/PostgreSQL runtime is implemented and smoke-verified. The posting schema, ingestion and later milestones remain gated. Completing one feature does not authorize the next.
 
 ## Dependency map
 
@@ -36,8 +36,8 @@ Depends on M0 and a completed permission review for a specific source/employer s
 
 Features in proposed order:
 1. Evaluate candidate sources and obtain verifiable authorization/access conditions; select one.
-2. Design unified schema, source registry, eligibility representation and provenance; [ADR 0006](adr/0006-posting-identity.md) accepts the job/source identity split, while detailed schema and runtime decisions in the [current design](data-model.md) remain pending.
-3. Establish minimum project/runtime foundation with secure configuration and appropriate CI checks.
+2. Design unified schema, source registry, eligibility representation and provenance; [ADR 0006](adr/0006-posting-identity.md) accepts the job/source identity split, while the detailed posting schema and ingestion contract in the [current design](data-model.md) remain pending.
+3. Establish minimum project/runtime foundation with secure configuration and appropriate checks. The [local host-Django/container-PostgreSQL slice](local-development.md) is implemented; posting migrations, ingestion boundaries and CI remain later scoped work.
 4. Implement one adapter and shared validation/normalization path under outbound restrictions.
 5. Persist repeatable ingestion results and expose private operational status.
 

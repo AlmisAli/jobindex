@@ -1,6 +1,6 @@
 # ADR 0002: Python and Django backend
 
-Status: accepted by the user during planning. Implementation status: not implemented.
+Status: accepted by the user during planning. Implementation status: local Django database-readiness runtime implemented; job features, workers, accounts and administration remain unimplemented. See [local development](../local-development.md).
 
 ## Problem
 
@@ -28,6 +28,6 @@ Django authentication/admin being available does not settle account flows, authe
 
 ## Verification obligations
 
-Exercise actual Django paths when implemented, including security-sensitive database queries and rendering. Validate worker/web separation and private administration before live exposure. No framework security defaults are claimed as configured in this documentation-only repository.
+Exercise actual Django paths when implemented, including security-sensitive database queries and rendering. Validate worker/web separation and private administration before live exposure. The local readiness/role evidence is recorded separately; it is not proof of the complete framework/worker/public security design.
 
 Previous: [ADR 0001](0001-architecture.md). Next: [ADR 0003 — Storage and search](0003-storage-and-search.md).

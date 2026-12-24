@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: approved direction; not an implemented or deployed system. Modules and runtime boundaries below are a design baseline, not an approved database schema, endpoint contract or infrastructure vendor selection.
+Status: approved target direction, with a limited local Django/PostgreSQL runtime implemented and verified as described in [local development](local-development.md). The complete indexer and deployment do not exist. Modules/flows below remain a target design, not an accepted detailed posting schema, public search contract or hosting selection.
 
 ## Approved decisions
 
@@ -12,6 +12,7 @@ Status: approved direction; not an implemented or deployed system. Modules and r
 | [0004](adr/0004-frontend.md) | Django templates, selective HTMX |
 | [0005](adr/0005-canadian-eligibility.md) | Evidence-based Canadian eligibility |
 | [0006](adr/0006-posting-identity.md) | Separate grouped job identity from source-scoped posting identity; initially singleton groups |
+| [0007](adr/0007-local-development-runtime.md) | Local Django in a host virtual environment; loopback-only PostgreSQL container and separate database identities |
 
 ## Components and flows
 
@@ -69,10 +70,10 @@ The owner accepted separate grouped job/source identities in [ADR 0006](adr/0006
 
 ## Deliberately open decisions
 
-- Exact module/package structure, Python/Django/PostgreSQL versions and dependencies.
+- Posting/worker module structure and dependencies; operated-environment versions/builds. Local runtime versions and dependency locks are documented in ADR 0007 and the local instructions.
 - First authorized source, access method and source-specific limits.
 - Scheduling, work dispatch, concurrency coordination and retry/expiry policies.
-- Detailed posting schema, database roles, duplicate matching and search ranking/filter contracts.
+- Detailed posting schema, publication/ingestion database grants beyond the local roles, duplicate matching and search ranking/filter contracts.
 - Identity/authentication, alert provider and personal-data retention.
 - Hosting, private administrative access mechanism, CI/CD implementation, secret storage and backups.
 - Numeric latency, freshness, availability, throughput and cost budgets.

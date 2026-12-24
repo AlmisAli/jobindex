@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is a proposed, documentation-only security baseline, not an assessment of working software. No runnable service, deployed safeguard, approved source integration, security test result, or production readiness is asserted here. `MUST` and `SHOULD` express requirements for later approved implementation. Evidence below is required future evidence, not evidence already collected.
+This is the security requirements baseline, not a blanket assessment of working safeguards. The [local runtime](local-development.md#executed-verification) records exercised loopback/readiness, database-role and dependency checks only. No deployed safeguard, approved source integration or production readiness is asserted. `MUST` and `SHOULD` express required behavior; unexercised controls below remain acceptance obligations.
 
 The approved direction is a Python/Django modular monolith, independently running isolated ingestion workers, PostgreSQL as the authoritative store and initial full-text search engine, and Django templates with selective HTMX. Public web/API access is separated from private databases, workers, administration, and any future queue or search service. This baseline does not select hosting, authentication provider, scheduler, queue, network enforcement product, schema, API contract, or numeric operating limits.
 

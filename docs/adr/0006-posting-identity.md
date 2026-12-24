@@ -32,4 +32,4 @@ Do not copy a supposedly authoritative title, description, location or salary on
 
 When implementation is approved, demonstrate that repeated observations preserve both identities; different tenant scopes with the same external ID remain distinct; identical titles do not merge; and source updates preserve independent provenance. Verify actual transactional persistence, not a mocked database echo. See the proposed [data model and acceptance examples](../data-model.md).
 
-Previous: [ADR 0005](0005-canadian-eligibility.md). Return to [architecture](../architecture.md).
+Previous: [ADR 0005](0005-canadian-eligibility.md). Next: [ADR 0007](0007-local-development-runtime.md). Return to [architecture](../architecture.md).
