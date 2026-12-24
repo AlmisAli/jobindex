@@ -64,6 +64,8 @@ The unified representation must distinguish source identities from canonical/gro
 
 Untrusted source descriptions are data, never templates, executable markup or database query fragments. Unknown salary, location and seniority remain unknown. Canadian eligibility follows ADR 0005 in ingestion and every public read path.
 
+The [source-neutral data-model proposal](data-model.md) compares separate grouped job/source identities with a source-only first model, and specifies proposed provenance, update and synthetic-ingestion semantics. It is documentation for owner review, not an accepted schema, implemented worker or source approval. A schema ADR follows the owner's decision rather than recording the assistant's recommendation as accepted.
+
 ## Deliberately open decisions
 
 - Exact module/package structure, Python/Django/PostgreSQL versions and dependencies.

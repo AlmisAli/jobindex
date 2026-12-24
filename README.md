@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: documentation foundation and initial source evaluation.** No runnable application, ingestion integration, database, public API or deployment exists. No job source is approved or enabled.
+**Status: documentation foundation, initial source evaluation and a proposed data model.** No runnable application, ingestion integration, database, public API or deployment exists. No job source is approved or enabled; the schema proposal is not yet accepted.
 
 ## Product direction
 
@@ -27,6 +27,7 @@ These are approved design choices, not implemented controls. Scheduling, source 
 | [Product requirements](docs/product-requirements.md) | Functional/non-functional requirements, scope and unresolved semantics |
 | [Roadmap](docs/roadmap.md) | Feature dependencies, milestones and review gates |
 | [Architecture](docs/architecture.md) | Components, flows, private boundaries and open decisions |
+| [Proposed posting data model](docs/data-model.md) | Source/canonical identity alternatives, provenance, update semantics and a network-free synthetic-ingestion contract; owner decision pending |
 | [Architecture decisions](docs/adr/0001-architecture.md) | Start of five approved ADRs; each links to the next |
 | [Security requirements](docs/security-requirements.md) | Required controls and phased verification |
 | [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats and residual risks |
@@ -36,7 +37,7 @@ These are approved design choices, not implemented controls. Scheduling, source 
 | [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
-Database schema, API contracts and deployment instructions will be added with their approved designs rather than documented speculatively. There are no setup commands or test results for an application that does not yet exist.
+The posting schema and synthetic-ingestion path are documented as proposals for review, not implemented features. API contracts, executable setup and deployment instructions require their own approved designs. There are no setup commands or test results for an application that does not yet exist.
 
 ## Development and review
 
@@ -46,6 +47,6 @@ The repository is intended to be public. Do not add secrets, personal informatio
 
 ## AI assistance
 
-The documentation foundation and initial source evaluation were prepared with an AI coding assistant, including delegated documentation drafting and read-only research, from user-provided requirements and user-approved architectural decisions. The coordinating assistant reviewed delegated findings; that is not human approval or source authorization. The user retains final authority over architecture, features and deployment, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
+The documentation foundation, initial source evaluation and data-model proposal were prepared with an AI coding assistant, including delegated documentation drafting and read-only research for earlier features. The coordinating assistant reviewed delegated findings and drafted the schema proposal; that is not human approval or source authorization. The user retains final authority over architecture, features and deployment, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
 
 No source authorization, runtime security assessment, production-readiness claim or performance benchmark is implied by AI-generated documentation.

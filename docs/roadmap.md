@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: proposed sequencing under the approved architecture. Only the documentation foundation is authorized for execution. Each feature is separately designed, approved, implemented and reviewed; completing one does not authorize the next.
+Status: proposed sequencing under the approved architecture. Authorized documentation work now includes the foundation, initial source evaluation and source-neutral data-model proposal. Implementation milestones remain gated: each feature is separately designed, approved, implemented and reviewed; completing one does not authorize the next.
 
 ## Dependency map
 
@@ -32,14 +32,16 @@ Acceptance: every requested capability is traceable; unresolved decisions are vi
 
 ## M1 — First authorized ingestion path
 
-Depends on M0 and a completed permission review for a specific source/employer scope.
+Depends on M0 and a completed permission review for a specific source/employer scope before live integration. Source-neutral schema design and original synthetic-data planning may precede that permission; they do not satisfy or bypass it.
 
 Features in proposed order:
 1. Evaluate candidate sources and obtain verifiable authorization/access conditions; select one.
-2. Design unified schema, source registry, eligibility representation and provenance.
+2. Design unified schema, source registry, eligibility representation and provenance; the [current proposal](data-model.md) awaits the owner's identity/schema decision.
 3. Establish minimum project/runtime foundation with secure configuration and appropriate CI checks.
 4. Implement one adapter and shared validation/normalization path under outbound restrictions.
 5. Persist repeatable ingestion results and expose private operational status.
+
+A separately approved, network-free synthetic persistence slice may validate the shared representation before live access is available. It must remain isolated from public data and cannot be presented as a completed authorized-source M1 integration.
 
 Acceptance: a permitted ingestion run reaches PostgreSQL; rerunning the same data is stable; malformed/untrusted data and source failure scenarios are exercised. Required attribution and time evidence retained. No public exposure yet. Source/crawler security requirements pass before live requests.
 

@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The documentation foundation was prepared on `docs/project-foundation`; the subsequent public-documentation source evaluation is on `docs/source-api-evaluation`. No runnable software, active branch protection, CI checks, deployed security controls or approved source integration is claimed. The [initial evaluation](sources/initial-api-evaluation.md) records observed API/terms evidence, not permission to ingest postings or deploy services.
+The documentation foundation was prepared on `docs/project-foundation`; public-documentation source evaluation followed on `docs/source-api-evaluation`; the proposed data model is on `docs/source-neutral-data-model`. No runnable software, active branch protection, CI checks, deployed security controls or approved source integration is claimed. The [initial evaluation](sources/initial-api-evaluation.md) records observed API/terms evidence, not permission to ingest postings or deploy services. The [data-model proposal](data-model.md) awaits owner schema approval before implementation.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 
