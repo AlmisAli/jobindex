@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: local PostgreSQL persistence, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented and verified.** An internal publication eligibility evaluator checks current permissions, freshness, fields and attribution without publishing content. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
+**Status: local PostgreSQL persistence, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented and verified.** Internal publication eligibility and permission-filtered JSON projection check current permissions, freshness, fields and attribution without exposing a public route. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
 
 ## Product direction
 
@@ -22,7 +22,7 @@ The owner selected technical roles **plus adjacent product, UX/UI/design/researc
 - Separate grouped `Job` identity from source-scoped `SourcePosting` facts and provenance; initially one job per source posting, without automatic merging.
 - Local development: host Python virtual environment and containerized PostgreSQL; no application image selected.
 
-This implements a limited local subset, not the complete architecture or production safeguards. Live-source permissions and worker isolation, real-source classification quality, actual public projections/delivery/search contracts, scheduling, accounts, hosting and numerical service targets remain open.
+This implements a limited local subset, not the complete architecture or production safeguards. Live-source permissions and worker isolation, real-source classification quality, reviewed public contracts/rendering/delivery/search, scheduling, accounts, hosting and numerical service targets remain open.
 
 ## Documentation
 
@@ -42,7 +42,7 @@ This implements a limited local subset, not the complete architecture or product
 | [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
-Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path) and inspect their [committed run status](docs/local-development.md#inspect-committed-synthetic-run-status). Synthetic data has no public posting route; public search/API contracts and deployment need separate approved designs.
+Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path) and inspect their [committed run status](docs/local-development.md#inspect-committed-synthetic-run-status). The [internal projection contract](docs/data-model.md#internal-permission-filtered-projection) defines minimized representations, not permission to publish synthetic data or bypass delivery-time checks. Public search/API contracts and deployment need separate approved designs.
 
 ## Development and review
 

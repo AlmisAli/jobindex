@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion and technical-plus-adjacent role classification. Readiness, protected migrations, original fixtures, checkpoint recovery, private read-only run status and internal publication eligibility assessment are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
+The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion and technical-plus-adjacent role classification. Readiness, protected migrations, original fixtures, checkpoint recovery, private read-only run status, internal publication eligibility and permission-filtered JSON projection are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
 
 Use only disposable local development data. The database port is bound to `127.0.0.1`; run Django on `127.0.0.1` too. These settings intentionally do not configure TLS, production serving, authentication, private remote administration or backups. Do not use this environment for live-source content, personal data, shared hosting or public exposure. Those require the existing security gates and separate approval.
 
@@ -287,6 +287,25 @@ This is a local committed-state inspection proof, not a live-worker heartbeat, s
 
 Only the assistant-owned status-smoke container/network/volume were removed after verification. Default/user projects were not targeted; the virtual environment and global Docker Desktop remain available. No temporary repository script or generated credential file was retained.
 
+### Permission-filtered projection verification
+
+Verified 2026-12-25 UTC on `feat/posting-projection`, based on the owner's merged [PR #3](https://github.com/AlmisAli/jobindex/pull/3). The same locked runtime versions were exercised on another fresh uniquely named owned Compose project, unused loopback port and capability-filtered in-memory credentials. Positive future-live metadata was original and fictional, created only in disposable `jobindex_test`; nothing was fetched or published.
+
+| Check | Actual result |
+| --- | --- |
+| Focused PostgreSQL regressions | Ten tests passed for exact requested-field projection, independent operation/field rights, source-link obligations, description labels, exact location-linked compensation/unknowns/plain text, strict freshness and permission deadlines, pause, nested privacy/type guards, child bounds, outer-transaction/database errors and concurrent withdrawal/content change |
+| Complete PostgreSQL suite | Initial standalone smoke rows contaminated the existing test database: ingestion expected three jobs and found four. The assistant cleared only its owned disposable test state before rerunning; no product-code change was needed. Final `manage.py test tests postings --keepdb --noinput --verbosity 1`: 77 discovered, 76 passed, one Windows symlink-creation skip |
+| Actual private API | All 18 requested/permitted fields materialized with Ottawa/Boston associations, exact `120000.10` salary, foreign country preserved, unknown bound null and original HTML-looking description retained as plain text. No private evidence/identity marker appeared in JSON |
+| Actual concurrent commit | After eligibility read, a separate connection atomically changed title/location and appended a revoked authorization revision. First response contained old title and old location from the same snapshot; next call denied with authorization mismatch/withdrawal and no payload. This proves snapshot consistency, not immediate cancellation of an in-flight response |
+| Actual transaction/capability boundary | A write attempted inside projection was denied with SQLSTATE 25006; read-only mode did not leak to later work. Runtime and normal-development migration identities were refused with bounded `database_identity` |
+| Actual synthetic data | Original fixture ingestion created three private postings; all three projections denied `scope_not_live`; development authorization count remained zero |
+| Actual outage and schema | Owned database stop returned bounded `database_unavailable`; same database restarted. `makemigrations --check --dry-run --noinput` reported no changes; no migration, grant, dependency or route was added |
+| Documentation and hygiene | 22 Markdown documents rendered; 193 local links resolved; nine PowerShell fences and one inline command parsed. No generated credential or private-workstation-path matches in 70 repository files |
+
+The [projection contract](data-model.md#internal-permission-filtered-projection) explicitly distinguishes private decision metadata from minimized JSON. No public renderer/browser/search/API, live authorization, source-row isolation, delivery-time revocation/removal, retained export/cache, operated authentication or performance benchmark was exercised. Runtime private-posting access remains absent. Throwaway API/concurrency orchestration is not a shipped script or fault flag.
+
+Only the assistant-owned projection-smoke container/network/volume were removed after verification, and generated credential maps were cleared. Default/user projects were not targeted. The virtual environment/global Docker Desktop remain available; no temporary smoke script or credential file was committed.
+
 ## Feature issue brief — not created on GitHub
 
 - **Title:** Run host Django against loopback-only containerized PostgreSQL.
@@ -319,4 +338,12 @@ Only the assistant-owned status-smoke container/network/volume were removed afte
 - **Direction and dependency:** The owner requested moving to the next work. This completes the source-independent private-status portion of M1/FR-16 using the existing synthetic schema/capability; the absent live-source permission evidence still blocks a real adapter.
 - **Scope:** Bounded JSON CLI, fixed synthetic scope, exact run lookup or descending-ID keyset pages, coherent PostgreSQL read-only snapshot, stored outcomes/checkpoints/timestamps/counters and minimized diagnostics. No source fetch, public endpoint, new grant, scheduler, health/ETA inference, resume action or deployment.
 - **Acceptance and security:** Empty, failed/partial/running and paused states remain honest; no repair/freshness refresh or private payload/permission disclosure; validate selector bounds and actual server identity; observe concurrent state consistently without blocking on the producer lock. FR-16 and SEC-002/003/018/024 inform this local subset, not completion of broader live/operated controls.
-- **Evidence and AI disclosure:** The coordinating AI assistant authored the command/regressions and exercised the real PostgreSQL suite, actual CLI/process death, lock/concurrent-commit, role and outage scenarios recorded above. Prepared for owner review; no independent reviewer, issue number, live approval or assistant merge is claimed.
+- **Evidence and AI disclosure:** The coordinating AI assistant authored the command/regressions and exercised the real PostgreSQL suite, actual CLI/process death, lock/concurrent-commit, role and outage scenarios recorded above. The owner merged [PR #3](https://github.com/AlmisAli/jobindex/pull/3); no independent reviewer, issue number, live approval or assistant merge is claimed.
+
+## Permission-filtered projection feature brief — no GitHub issue created
+
+- **Title:** Materialize only currently permitted posting fields from a consistent private snapshot.
+- **Direction:** The owner requested continued work and PR notifications without waiting for each merge. This source-independent prerequisite implements the explicit-field projection already required by the publication/data contract; it does not authorize a live source or a public data contract.
+- **Scope and acceptance:** Reuse the existing evaluator inside one read-only snapshot, preserve facts/unknowns/precise salary-location association and supported attribution, omit private metadata and unrequested fields, reject malformed nested/overflowing child shapes, return no payload on denial, and exercise concurrent permission/content changes. No grants, routes, retrieval, scheduler, representative policy or deployment.
+- **Traceability and limits:** FR-04/17 and SEC-002/003/012/013/018 inform this private subset. Public rendering, reviewed public API, delivery-time authorization/withdrawal/removal and source-specific rights remain gates; snapshot consistency alone does not close them.
+- **AI disclosure:** The coordinating AI authored the implementation/tests/docs and ran the listed actual PostgreSQL/API/capability/outage scenarios. No independent reviewer, GitHub issue or assistant merge is claimed.

@@ -1,7 +1,7 @@
 """Internal point-in-time checks, not a delivery transaction or authorization token.
 
 No bodies or approval evidence are returned. Coarse fields such as locations and
-compensation name future safe projections, never raw related-model dictionaries.
+compensation require explicit projections, never raw related-model dictionaries.
 """
 from dataclasses import dataclass
 from datetime import datetime
