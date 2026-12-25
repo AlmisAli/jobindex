@@ -39,7 +39,7 @@ This implements a limited local subset, not the complete architecture or product
 | [Access-control matrix](docs/access-control-matrix.md) | Planned least-privilege identities and permissions |
 | [Testing strategy](docs/testing-strategy.md) | Behavioral verification and measurement methodology |
 | [Source evaluation register](docs/source-evaluation-register.md) | Candidate status, source permissions and approval gates |
-| [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
+| [Source API and permission evaluation](docs/sources/initial-api-evaluation.md) | Nine platforms' access restrictions, partner routes, dataset-specific licence evidence and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
 Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path) and inspect their [committed run status](docs/local-development.md#inspect-committed-synthetic-run-status). Synthetic data has no public posting route; public search/API contracts and deployment need separate approved designs.
