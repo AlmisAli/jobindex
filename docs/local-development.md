@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral posting models and a network-free synthetic-ingestion CLI. Readiness, protected migrations, original fixtures and checkpoint recovery are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
+The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion and technical-plus-adjacent role classification. Readiness, protected migrations, original fixtures, checkpoint recovery and internal publication eligibility assessment are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
 
 Use only disposable local development data. The database port is bound to `127.0.0.1`; run Django on `127.0.0.1` too. These settings intentionally do not configure TLS, production serving, authentication, private remote administration or backups. Do not use this environment for live-source content, personal data, shared hosting or public exposure. Those require the existing security gates and separate approval.
 
@@ -142,9 +142,9 @@ The initialization SQL creates:
 | `jobindex_runtime` | Readiness web process | Connect/schema usage and migration-history SELECT; read-only transaction default; no private posting/registry/run reads, object creation or migration membership |
 | `jobindex_ingest` | Sequential original-fixture ingestion | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
 
-Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. There is no blanket future-table SELECT grant. See [ADR 0008](adr/0008-synthetic-posting-ingestion.md) and the [data contract](data-model.md).
+Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. Classification/publication assessment adds no migration or database grant. There is no blanket future-table SELECT grant. See ADRs [0008](adr/0008-synthetic-posting-ingestion.md)/[0009](adr/0009-classification-publication-policy.md) and the [data contract](data-model.md).
 
-The ingestion role covers the **whole disposable synthetic dataset**, not separately protected live-source rows. No RLS, live authorization evaluator, worker egress sandbox or personal-data isolation assessment is implemented. All live scopes are refused regardless of approval metadata. Do not introduce live/personal data into this environment.
+The ingestion identity covers the **whole disposable synthetic dataset**, not separately protected live-source rows. No RLS, live-adapter authorization/acceptance path, worker egress sandbox or personal-data isolation assessment is implemented. The internal publication assessment does not grant database/public access or authorize retrieval. All live scopes are still refused by ingestion regardless of approval metadata. Do not introduce live/personal data into this environment.
 
 ## Run PostgreSQL regressions
 
@@ -225,6 +225,29 @@ This evidence does not establish symlink creation/refusal on this Windows host, 
 
 The synthetic smoke HTTP process and its assistant-owned Compose container/network/volume were removed after verification. Default/user projects were not targeted; the virtual environment and global Docker Desktop remain available. No temporary repository smoke script or generated credential was retained.
 
+### Classification and publication verification
+
+Verified 2026-12-25 UTC on `feat/classification-policy`, based on merged `main` from [PR #1](https://github.com/AlmisAli/jobindex/pull/1). The owner selected technical plus adjacent roles at any employer. The coordinating assistant used a new uniquely named disposable Compose project, unused loopback port, in-memory secrets and capability-filtered child environments.
+
+| Check | Actual result |
+| --- | --- |
+| Complete PostgreSQL suite | `manage.py test tests postings --keepdb --noinput --verbosity 1`: 58 discovered, 57 passed, one symlink-creation case skipped for missing Windows privilege |
+| Actual fixture CLI and stored decisions | Ingestion identity accepted seven new original role/level cases plus the three original baseline records. Stored adjacent roles were included, Accountant excluded, Engineer unknown, and contradictory Senior/Junior unknown; Product/Technical Program Manager did not invent a managerial level. Baseline explicit intermediate annotation became mid. No source authorization rows were created |
+| Exact terminal replay | Replaying the seven-record fixture returned the same run/counts and no duplicate rows |
+| Retained-policy upgrade | Controlled disposable metadata represented the previous geography-only policy. Reusing its terminal run key was refused with `run_mismatch`; a new run accepted seven unchanged records with zero created/changed counts, restored labels, and retained identities/content revision 1 |
+| Boundary correction | An actual probe exposed broad generic engineering/QA/security/graphic-title inclusions and incidental/negated seniority wording. After correction these examples remained unknown; explicit technical-domain and adjacent counterparts passed regressions |
+| Actual eligibility assessment | Only in `jobindex_test`, a rolled-back original future-live fixture exercised complete fictional display/index/API approval, source-link obligation, freshness immediately before/at its deadline, scope pause, independent permission expiry while facts were fresh, and latest-revision withdrawal without fallback. Nothing was published; no real source permission was represented |
+| Synthetic nonpublication | All ten actual development postings were denied by the evaluator as synthetic; development authorization count remained zero |
+| Actual runtime boundary | Actual `jobindex_runtime` was denied private posting reads with SQLSTATE 42501, inherited no other capability passwords, served readiness 200/non-cacheable and returned 404 for `/jobs/`, `/api/jobs/` and `/admin/` |
+| Schema | `makemigrations --check --dry-run --noinput` reported no changes; no migration, grant or live adapter was added |
+
+The fictional assessment used controlled example deadlines solely to exercise boundaries, not to select a global TTL or approve any source's freshness/retention policy. Approval metadata is not legal truth; its scope and source evidence still need human review. Eligibility is a point-in-time assessment, not an authorization token, safe public serializer, concurrent withdrawal/removal implementation or delivery transaction.
+
+The actual temporary HTTP process was stopped. Only the assistant-owned policy-smoke container/network/volume were removed; user/default projects were not targeted. Fictional future-live rows were rolled back before that cleanup. No throwaway script, generated credential file, source fetch or public route was shipped. The virtual environment/global Docker Desktop remain available.
+
+Real-source classifier accuracy, source rights, live ingestion/egress and row isolation, retention/removal, public projection/rendering/index consistency, accounts, deployment and production performance remain unverified gates. See the [policy contract](data-model.md#eligibility-and-publication-boundary) and [ADR 0009](adr/0009-classification-publication-policy.md).
+
+
 
 ## Feature issue brief — not created on GitHub
 
@@ -241,4 +264,13 @@ The synthetic smoke HTTP process and its assistant-owned Compose container/netwo
 - **Approved scope:** Seven relational models and migrations; bounded network-free fixtures; separate capability credentials; stable singleton identity, replace/update/invalid-state semantics, structured Canadian geography and checkpoint recovery. No live adapter, public posting route, classifier taxonomy, scheduler, duplicate matching or deployment.
 - **Acceptance and security:** Real PostgreSQL proves replay/update/ordering/atomicity and interrupted resume; salary locations cannot cross postings; scope/permission metadata cannot be rewritten by ingestion; web cannot read private data; actual processes receive only their own database credentials. FR-02–FR-05 and relevant SEC-002/003/011–016/022 controls are exercised locally, without waiving I/P/A/O gates.
 - **Verification:** Actual migrations/CLI, process death, PostgreSQL regressions and role denials, populated-schema HTTP/outage/restart, additive retained-volume SQL and schema reverse/reapply; documented skip/limits above. No benchmark or live-source test.
-- **AI disclosure:** Schema and pipeline/test slices were authored by delegated AI coding agents; the coordinating AI integrated, reviewed and exercised them, added integrity/geographic/policy regressions and corrected the observed policy-refresh defect. No independent human acceptance, GitHub issue/PR number or assistant push/merge is claimed.
+- **AI disclosure:** Schema and pipeline/test slices were authored by delegated AI coding agents; the coordinating AI integrated, reviewed and exercised them, added integrity/geographic/policy regressions and corrected the observed policy-refresh defect. The branch was subsequently pushed under owner authorization and merged in [PR #1](https://github.com/AlmisAli/jobindex/pull/1). No independent human review or assistant merge is claimed.
+
+## Classification/publication feature brief — no GitHub issue created
+
+- **Title:** Classify selected Canadian technical/adjacent roles and assess current publication eligibility.
+- **Owner decision:** Technical plus adjacent roles at any employer, including product, UX/UI/product design/research, technical program management and technical writing; not every role at a tech company. Deliver through a feature-branch PR, with the owner merging.
+- **Scope:** Explicit title/source-level classification and evidence persisted through the existing transactional importer; a strict current-metadata evaluator for explicit display/index/API operations and fields; original fixtures and meaningful PostgreSQL/boundary coverage. No external retrieval, real approval, public projection/route, representative selection, scheduler, account feature or deployment.
+- **Acceptance:** Selected adjacent roles work independently of employer industry; generic corporate/ambiguous roles do not leak into inclusion; missing/conflicting levels stay unknown; updates clear old labels and policy-only refresh preserves source revision. Current approval/run/field/action/freshness/link/attribution requirements apply without fallback or synthetic publication. Actual CLI, evaluator and runtime boundaries are exercised.
+- **Traceability:** FR-03/04/05/17 and SEC-006/012/013/015/016 inform this local feature; it does not complete their live/public gates. Public projection, transaction consistency and real-source evaluation remain mandatory before exposure.
+- **Evidence and AI disclosure:** Executed evidence and limits are above. Independent modules/tests were authored by delegated AI coding agents; the coordinating AI integrated/reviewed them, corrected observed classification boundaries and ran the real suite/CLI/policy/HTTP scenarios. The PR requests owner review; no independent human acceptance, GitHub issue number or assistant merge is claimed.

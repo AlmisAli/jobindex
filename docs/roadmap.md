@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: proposed sequencing under the approved architecture. Requirements/source research, identity decisions, the local runtime and a separately approved synthetic posting slice are implemented/documented. Live-source authorization and later milestones remain gated. Completing one feature does not authorize the next.
+Status: proposed sequencing under the approved architecture. Requirements/source research, identity/runtime decisions, synthetic persistence and evidence-based classification/internal publication assessment are implemented/documented. Live-source authorization, actual public delivery and later milestones remain gated. Completing one feature does not authorize the next.
 
 ## Dependency map
 
@@ -41,7 +41,7 @@ Features in proposed order:
 4. Implement one adapter and shared validation/normalization path under outbound restrictions.
 5. Persist repeatable ingestion results and expose private operational status.
 
-The separately approved network-free synthetic slice now verifies persistence, replay, semantic updates, malformed input, per-record rollback and checkpoint recovery, including actual process death. Synthetic records remain private and cannot complete the authorized-source M1 integration; no adapter or outbound policy is implemented.
+The separately approved network-free synthetic slice verifies persistence, replay, semantic updates, malformed input, per-record rollback and checkpoint recovery, including actual process death. [ADR 0009](adr/0009-classification-publication-policy.md) adds the owner's technical-plus-adjacent scope, explicit seniority and per-operation eligibility assessment. Synthetic records remain private; fictional policy metadata is not source approval. These features cannot complete the authorized-source M1 gate; no adapter/outbound policy or public delivery is implemented.
 
 Acceptance: a permitted ingestion run reaches PostgreSQL; rerunning the same data is stable; malformed/untrusted data and source failure scenarios are exercised. Required attribution and time evidence retained. No public exposure yet. Source/crawler security requirements pass before live requests.
 
@@ -118,4 +118,4 @@ Update existing documents as decisions change. Supersede ADRs explicitly rather 
 
 ## Review and execution boundaries
 
-The user retains authority over architecture, feature scope and deployment. Establish each feature's issue/dependencies, requirements/acceptance, alternatives, security impact and applicable authorization before implementation. After implementation: smoke proof, relevant tests, measured evidence, limitations, documentation and review. The owner has granted standing authorization for verified local commits without per-commit review and continued work within the approved direction. Unresolved architecture/scope decisions still return to the owner; pushes, merges and deployment remain separately authorized. See the [current workflow](development-workflow.md#standing-authorization-for-local-commits).
+The user retains authority over architecture, material feature scope, PR merging and deployment. Establish each feature's issue/brief, dependencies, acceptance/security criteria and applicable authorization before implementation. After implementation: smoke proof, relevant tests, measured evidence, limitations, documentation and review. Verified local commits and feature-branch pushes/PRs for approved work are authorized; do not push to `main`, merge or deploy under that grant. Unresolved architecture/scope decisions still return to the owner. See the [current workflow](development-workflow.md#standing-authorization-for-local-commits).

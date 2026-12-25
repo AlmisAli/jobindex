@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: approved target direction, with local Django/PostgreSQL readiness and a network-free synthetic posting slice implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public search and deployment do not exist; the broader modules/flows below remain a target design.
+Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, evidence-based role/seniority classification and an internal publication eligibility assessment implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
 
 ## Approved decisions
 
@@ -14,6 +14,7 @@ Status: approved target direction, with local Django/PostgreSQL readiness and a 
 | [0006](adr/0006-posting-identity.md) | Separate grouped job identity from source-scoped posting identity; initially singleton groups |
 | [0007](adr/0007-local-development-runtime.md) | Local Django in a host virtual environment; loopback-only PostgreSQL container and separate database identities |
 | [0008](adr/0008-synthetic-posting-ingestion.md) | Relational posting facts, protected synthetic-only ingestion and per-record checkpoint recovery |
+| [0009](adr/0009-classification-publication-policy.md) | Technical-plus-adjacent roles at any employer, explicit career-level evidence and current per-operation publication eligibility without public delivery |
 
 ## Components and flows
 
@@ -63,11 +64,11 @@ Detailed requirements and future identity scopes are in the [security baseline](
 
 PostgreSQL is authoritative for postings and their provenance. Its initial full-text search avoids a second datastore and its asynchronous synchronization pipeline. How search documents/indexes are maintained transactionally must be settled with schema implementation and verified under updates, not assumed merely from choosing PostgreSQL.
 
-The implemented local schema distinguishes grouping/source identities, relational locations and compensation, source clocks versus observation clocks, and source facts versus derived classifications. The `postings` app owns this synthetic-only slice. Duplicate matching, public representative selection, live removal/retention and search-index consistency remain separate approved work.
+The implemented local schema distinguishes grouping/source identities, relational locations and compensation, source clocks versus observation clocks, and source facts versus versioned derived classifications. The `postings` app owns persistence and internal policy assessment. Duplicate matching/representative selection, live removal/retention, actual safe public projections and search-index/delivery consistency remain separate approved work.
 
 Untrusted source descriptions are data, never templates, executable markup or database query fragments. Unknown salary, location and seniority remain unknown. Canadian eligibility follows ADR 0005 in ingestion and every public read path.
 
-The owner accepted separate grouped job/source identities in [ADR 0006](adr/0006-posting-identity.md), then approved implementing the source-neutral schema and synthetic vertical slice recorded in [ADR 0008](adr/0008-synthetic-posting-ingestion.md). The [data model](data-model.md) documents the executable contract and its limits. This is not live-source approval or source-scoped worker isolation.
+The owner accepted separate grouped job/source identities in [ADR 0006](adr/0006-posting-identity.md), approved the synthetic vertical slice in [ADR 0008](adr/0008-synthetic-posting-ingestion.md), and selected technical-plus-adjacent inclusion in [ADR 0009](adr/0009-classification-publication-policy.md). The [data model](data-model.md) documents executable contracts and limits. The publication result is a point-in-time assessment, not a durable authorization token or delivery transaction. No live-source approval or source-scoped worker isolation is implied.
 
 ## Deliberately open decisions
 

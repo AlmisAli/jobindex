@@ -2,6 +2,8 @@
 
 Status: the owner approved implementing the source-neutral posting schema and network-free synthetic vertical slice after ADRs 0006 and 0007. Implemented and verified locally. Approval does not authorize live sources, public posting routes or publication of this branch.
 
+The initial unknown-only technology/seniority decision below is superseded by [ADR 0009](0009-classification-publication-policy.md). The ingestion invariants and historical verification remain applicable. Branch/PR publication was subsequently authorized under the [current workflow](../development-workflow.md#standing-authorization-for-local-commits); this original feature is merged in [PR #1](https://github.com/AlmisAli/jobindex/pull/1).
+
 ## Problem
 
 Readiness alone cannot demonstrate stable job/source identity, multi-location compensation, replacement semantics or recovery after interrupted writes. Live-source rights remain unresolved; original fixtures can exercise these invariants without collecting third-party postings.
@@ -34,4 +36,4 @@ Actual PostgreSQL/CLI checks covered creation, replay, unchanged observations, c
 
 See [data-model contract and fixtures](../data-model.md#implemented-synthetic-ingestion-path) and [local commands, executed evidence and limitations](../local-development.md). One Windows symlink-creation regression is explicitly skipped because the host lacks that privilege; this is not evidence that the symlink branch ran. No live-source integration, public search, general text classifier, expiry/deduplication, deployment, source-scoped isolation or performance benchmark is claimed.
 
-Previous: [ADR 0007](0007-local-development-runtime.md). Return to [architecture](../architecture.md).
+Previous: [ADR 0007](0007-local-development-runtime.md). Next: [ADR 0009](0009-classification-publication-policy.md). Return to [architecture](../architecture.md).

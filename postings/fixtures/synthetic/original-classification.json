@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "coverage": "complete",
+  "records": [
+    {
+      "record_kind": "complete",
+      "external_id": "policy-product",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "Senior Product Manager",
+      "description_text": "Original fictional role planning an imaginary museum catalogue product. No actual vacancy, employer or source permission is represented.",
+      "content_kind": "full_description",
+      "application_url": "https://role-laboratory.invalid/apply/policy-product",
+      "application_link_kind": "employer",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "policy-design",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "UX/UI Designer",
+      "description_text": "Original fictional role designing an imaginary catalogue interface. This is not an advertised vacancy.",
+      "content_kind": "full_description",
+      "application_url": "https://role-laboratory.invalid/apply/policy-design",
+      "application_link_kind": "employer",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "policy-program",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "Technical Program Manager",
+      "description_text": "Original fictional role coordinating an imaginary catalogue migration. The function title does not state a career level or direct reports.",
+      "content_kind": "full_description",
+      "application_url": "https://role-laboratory.invalid/apply/policy-program",
+      "application_link_kind": "employer",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "policy-writing",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "Technical Writer",
+      "description_text": "Original fictional snippet about documenting an imaginary catalogue service. It is deliberately a snippet, not a full description.",
+      "content_kind": "snippet",
+      "application_url": "https://role-laboratory.invalid/apply/policy-writing",
+      "application_link_kind": "employer",
+      "source_seniority_text": "Entry Level",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "policy-corporate",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "Accountant",
+      "description_text": "Original fictional accounting role. Mentioning software tools or a technical employer would not make this a technology role.",
+      "content_kind": "full_description",
+      "application_url": "https://role-laboratory.invalid/apply/policy-corporate",
+      "application_link_kind": "employer",
+      "source_seniority_text": "Senior",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "policy-uncertain",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "Engineer",
+      "description_text": "Original fictional role with intentionally insufficient role-family evidence. No engineering discipline is specified.",
+      "content_kind": "full_description",
+      "application_url": "https://role-laboratory.invalid/apply/policy-uncertain",
+      "application_link_kind": "employer",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "policy-conflict",
+      "employer_name": "Maple Ledger Museum (fictional)",
+      "title": "Senior Software Engineer",
+      "description_text": "Original fictional software role with deliberately contradictory title and source career-level statements. Neither statement is silently preferred.",
+      "content_kind": "full_description",
+      "application_url": "https://role-laboratory.invalid/apply/policy-conflict",
+      "application_link_kind": "employer",
+      "source_seniority_text": "Junior",
+      "locations": [{"location_key": "ca", "original_text": "Toronto, Ontario, Canada", "country_code": "CA", "work_model": "hybrid"}],
+      "source_state": "open"
+    }
+  ]
+}

@@ -2,13 +2,15 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: local PostgreSQL posting persistence and network-free synthetic ingestion are implemented and verified.** Django models, migrations, original fixtures and a checkpointed ingestion CLI run with separate database capabilities. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
+**Status: local PostgreSQL persistence, network-free synthetic ingestion and evidence-based role/seniority classification are implemented and verified.** An internal publication eligibility evaluator checks current permissions, freshness, fields and attribution without publishing content. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
 
 ## Product direction
 
 Discover approved sources; ingest, normalize and deduplicate postings; track changes and expiration; provide full-text search, structured filters, direct application links, source attribution and honest freshness indicators. Saved jobs, saved searches and alerts remain part of the full target scope, phased after core search.
 
 Canadian eligibility requires an explicit Canadian location or remote eligibility that explicitly includes Canada. An unqualified worldwide statement qualifies absent contradictory restrictions. Ambiguous/conflicting eligibility is not published. Inclusion does not imply visa sponsorship or personal work authorization.
+
+The owner selected technical roles **plus adjacent product, UX/UI/design/research, technical program management and technical writing roles, at any employer**. Employer industry alone never includes a generic corporate role. Ambiguous roles and conflicting career levels remain unknown; see the [classification/publication contract](docs/data-model.md#eligibility-and-publication-boundary).
 
 ## Approved architecture
 
@@ -20,7 +22,7 @@ Canadian eligibility requires an explicit Canadian location or remote eligibilit
 - Separate grouped `Job` identity from source-scoped `SourcePosting` facts and provenance; initially one job per source posting, without automatic merging.
 - Local development: host Python virtual environment and containerized PostgreSQL; no application image selected.
 
-This implements a limited local subset, not the complete architecture or production safeguards. Live-source permissions and worker isolation, technology/seniority classification, publication/search contracts, scheduling, accounts, hosting and numerical service targets remain open.
+This implements a limited local subset, not the complete architecture or production safeguards. Live-source permissions and worker isolation, real-source classification quality, actual public projections/delivery/search contracts, scheduling, accounts, hosting and numerical service targets remain open.
 
 ## Documentation
 
@@ -44,12 +46,12 @@ Start with [local development](docs/local-development.md) for protected migratio
 
 ## Development and review
 
-Work proceeds incrementally: feature issue, requirements and security criteria, design approval, feature branch, implementation, real verification and documentation. Main stays stable. The owner has granted standing authorization for local commits without per-commit review; pushes, merges and deployment still need separate approval. Unresolved architectural decisions remain with the owner. No artificial contribution history or fabricated metrics.
+Work proceeds incrementally: feature issue/brief, requirements and security criteria, design approval, feature branch, implementation, real verification and documentation. The owner authorized verified local commits and feature-branch pushes/PRs for approved work; **the owner merges PRs**. Do not push directly to `main`, merge or deploy under that grant. Unresolved architecture and material scope decisions remain with the owner. No artificial contribution history or fabricated metrics.
 
 The repository is intended to be public. Do not add secrets, personal information or unauthorized datasets. No project software license has been selected; public visibility alone is not a reuse license. Source-data permissions are evaluated separately.
 
 ## AI assistance
 
-Documentation, research and implementation were prepared with an AI coding assistant. Delegated coding agents authored the schema and ingestion/test slices; the coordinating assistant integrated them and exercised actual PostgreSQL, CLI, process-interruption, privilege and HTTP scenarios. AI review and passing checks are not human feature acceptance or source authorization. The owner retains final authority, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
+Documentation, research and implementation were prepared with AI coding assistance. Delegated agents authored schema, ingestion and classification/publication-policy slices; the coordinating assistant integrated them, reviewed boundary errors and exercised actual PostgreSQL, CLI, process-interruption, privilege, policy and HTTP scenarios. AI review and passing checks are not human feature acceptance or source authorization. The owner retains final authority and PR merging; review status belongs in the associated feature/PR.
 
 The local instructions identify the exercised controls and their limits. No live-source authorization, full security assessment, production-readiness claim or indexer performance benchmark is implied.

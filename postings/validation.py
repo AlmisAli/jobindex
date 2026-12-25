@@ -9,7 +9,8 @@ from urllib.parse import urlsplit
 
 MAX_BYTES = 256 * 1024
 NORMALIZER_VERSION = "synthetic-normalizer-v1"
-POLICY_VERSION = "synthetic-geography-v1"
+POLICY_VERSION = "synthetic-classification-v2"
+GEOGRAPHY_POLICY_VERSION = "synthetic-geography-v1"
 
 
 class FixtureError(ValueError):
@@ -260,7 +261,7 @@ def geographic_decision(record):
     refs = [f"locations[{i}].country_code" for i in canadian]
     refs += [f"locations[{i}].work_model" for i in remote]
     refs += ["geography.eligible_countries", "geography.excluded_countries", "geography.worldwide"]
-    return decision, {"geography": {"policy": POLICY_VERSION, "reason": reason, "references": refs}}
+    return decision, {"geography": {"policy": GEOGRAPHY_POLICY_VERSION, "reason": reason, "references": refs}}
 
 
 def content_digest(record):

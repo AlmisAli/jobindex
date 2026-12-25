@@ -55,15 +55,13 @@ class IngestionTests(TransactionTestCase):
     def posting(self, external_id="aurora-001"):
         return SourcePosting.objects.get(scope=self.scope, external_id=external_id)
 
-    def test_baseline_preserves_facts_and_unknown_classification(self):
+    def test_baseline_preserves_source_facts_and_geographic_evidence(self):
         run = self.ingest("baseline")
         self.assertEqual((run.outcome, run.next_index, run.accepted_count, run.created_count),
                          ("succeeded", 3, 3, 3))
         self.assertEqual(Job.objects.count(), 3)
         posting = self.posting()
         self.assertEqual(posting.geographic_eligibility, "eligible")
-        self.assertEqual(posting.technology_inclusion, "unknown")
-        self.assertEqual(posting.seniority, "unknown")
         self.assertEqual(posting.source_seniority_text, "Intermediate or equivalent experience")
         self.assertEqual(posting.locations.count(), 2)
         salary = posting.compensation.get(location__location_key="ca-ottawa")
@@ -78,6 +76,37 @@ class IngestionTests(TransactionTestCase):
         self.assertEqual(self.posting("drift-unknown").geographic_eligibility, "unknown")
         self.assertIsNone(run.authorization_id)
         self.assertFalse(SourceAuthorization.objects.exists())
+
+    def test_role_replacement_clears_old_labels_and_retains_conflicting_evidence(self):
+        row = records()[0]
+        row["title"] = "Senior Product Manager"
+        row["source_seniority_text"] = None
+        self.ingest("product-role", payload([row]))
+        original = self.posting()
+        self.assertEqual((original.technology_inclusion, original.seniority), ("included", "senior"))
+
+        row["title"] = "Accountant"
+        row["source_seniority_text"] = "Junior"
+        self.ingest("corporate-role", payload([row]), T0 + timedelta(hours=1))
+        corporate = self.posting()
+        self.assertEqual((corporate.technology_inclusion, corporate.seniority), ("excluded", "junior"))
+
+        row["title"] = "Engineer"
+        row.pop("source_seniority_text")
+        self.ingest("uncertain-role", payload([row]), T0 + timedelta(hours=2))
+        uncertain = self.posting()
+        self.assertEqual((uncertain.technology_inclusion, uncertain.seniority), ("unknown", "unknown"))
+
+        row["title"] = "Senior Technical Program Manager"
+        row["source_seniority_text"] = "Junior"
+        self.ingest("conflicting-level", payload([row]), T0 + timedelta(hours=3))
+        current = self.posting()
+        self.assertEqual((current.technology_inclusion, current.seniority), ("included", "unknown"))
+        self.assertEqual(set(current.classification_evidence["seniority"]["references"]),
+                         {"title", "source_seniority_text"})
+        self.assertEqual((current.pk, current.job_id, current.first_observed_at),
+                         (original.pk, original.job_id, T0))
+        self.assertEqual(current.content_revision, 4)
 
     def test_scoped_opaque_identity_and_similar_titles_never_merge(self):
         row = records()[0]
@@ -162,13 +191,14 @@ class IngestionTests(TransactionTestCase):
         original = self.posting()
         SourcePosting.objects.filter(pk=original.pk).update(
             policy_version="synthetic-geography-v0", geographic_eligibility="ineligible",
+            technology_inclusion="excluded", seniority="senior",
             classification_evidence={"geography": {"policy": "synthetic-geography-v0"}},
         )
         run = self.ingest("current-policy", when=T0 + timedelta(hours=1))
         current = self.posting()
         self.assertEqual(current.geographic_eligibility, "eligible")
         self.assertEqual(current.policy_version, run.policy_version)
-        self.assertEqual(current.classification_evidence["geography"]["policy"], run.policy_version)
+        self.assertEqual((current.technology_inclusion, current.seniority), ("included", "mid"))
         self.assertEqual(current.classified_at, run.observed_at)
         self.assertEqual((current.content_revision, current.content_digest, current.last_content_changed_at),
                          (original.content_revision, original.content_digest, original.last_content_changed_at))
@@ -347,7 +377,6 @@ class IngestionTests(TransactionTestCase):
                 self.assertEqual(current.geographic_eligibility, expected)
                 self.assertEqual(current.work_authorization_text, row["work_authorization_text"])
                 self.assertEqual(current.locations.first().original_text, row["locations"][0]["original_text"])
-                self.assertEqual(current.technology_inclusion, "unknown")
 
     def test_invalid_rows_are_rejected_while_valid_rows_commit(self):
         valid = records()[0]
