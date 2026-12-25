@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The source-neutral schema and synthetic-ingestion feature are merged in [PR #1](https://github.com/AlmisAli/jobindex/pull/1). The next branch, `feat/classification-policy`, implements the owner's selected technical-plus-adjacent scope and internal publication eligibility without live sources or public routes. [Local development](local-development.md) records actual verification; the [data model](data-model.md) defines contracts. No branch protection, CI, deployment or approved live integration is claimed.
+The source-neutral schema/synthetic-ingestion feature and the owner's selected technical-plus-adjacent classification/internal publication assessment are merged in [PR #1](https://github.com/AlmisAli/jobindex/pull/1) and [PR #2](https://github.com/AlmisAli/jobindex/pull/2). The current branch, `feat/synthetic-ingestion-status`, adds bounded private read-only inspection of the existing synthetic pipeline, without live sources or public routes. [Local development](local-development.md) records actual verification; the [data model](data-model.md) defines contracts. No branch protection, CI, deployment or approved live integration is claimed.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 

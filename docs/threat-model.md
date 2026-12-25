@@ -8,6 +8,8 @@ Approved architecture: Django modular monolith, PostgreSQL authoritative storage
 
 [ADR 0009](adr/0009-classification-publication-policy.md) adds conservative title/source-level evidence and an internal current-metadata publication assessment, not a public serializer or permission token. Misclassification remains possible on unreviewed source wording; original cases do not establish live accuracy. Permission/content can change after assessment, so future public delivery must enforce current eligibility, field projection, attribution and revision consistency at its transaction boundary. No concurrent withdrawal/removal protection is claimed by this preflight result.
 
+The private [run-status CLI](data-model.md#private-operational-status) minimizes output and reads one repeatable-read, read-only snapshot without taking the producer lock. Stored running state is not proof that a worker is alive; a killed process can leave a committed checkpoint. It reuses the ingestion credential, which retains dataset write privileges outside this command: transaction protection does not isolate a compromised credential or create a new read-only operator role. No status HTTP route, live permission or remote-administration mechanism is added.
+
 Security objectives are to:
 
 1. Publish only authorized, validated job data with provenance and defensible freshness; preserve source permissions and Canadian eligibility rules.
