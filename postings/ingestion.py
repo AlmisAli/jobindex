@@ -6,6 +6,7 @@ from django.core.management.base import CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 
+from .classification import classify_role
 from .models import (
     IngestionRun, Job, PostingCompensation, PostingLocation, SourcePosting, SourceScope,
 )
@@ -44,6 +45,18 @@ def _replace_children(posting, locations, compensation):
         PostingCompensation.objects.create(posting=posting, location=by_key.get(key), **fields)
 
 
+def _classification(facts, observed_at):
+    geography, evidence = geographic_decision(facts)
+    technology, seniority, role_evidence = classify_role(
+        facts["title"], facts["source_seniority_text"],
+    )
+    return {
+        "geographic_eligibility": geography, "technology_inclusion": technology,
+        "seniority": seniority, "classification_evidence": evidence | role_evidence,
+        "policy_version": POLICY_VERSION, "classified_at": observed_at,
+    }
+
+
 def _apply_valid(run, facts, posting):
     if posting is not None and _older(posting, run):
         run.stale_count += 1
@@ -52,11 +65,10 @@ def _apply_valid(run, facts, posting):
     fields = {key: value for key, value in facts.items() if key not in ("locations", "compensation", "external_id")}
     changed = posting is None or posting.content_digest != digest
     if posting is None:
-        decision, evidence = geographic_decision(facts)
+        classification = _classification(facts, run.observed_at)
         posting = SourcePosting.objects.create(
             scope=run.scope, external_id=facts["external_id"], job=Job.objects.create(),
-            **fields, geographic_eligibility=decision, technology_inclusion="unknown", seniority="unknown",
-            classification_evidence=evidence, policy_version=POLICY_VERSION, classified_at=run.observed_at,
+            **fields, **classification,
             validation_state="valid", content_digest=digest, content_revision=1,
             first_observed_at=run.observed_at, last_observed_at=run.observed_at,
             last_content_changed_at=run.observed_at, latest_valid_run=run, latest_applied_run=run,
@@ -77,11 +89,8 @@ def _apply_valid(run, facts, posting):
             posting.source_published_at = facts["source_published_at"]
             posting.source_updated_at = facts["source_updated_at"]
         if changed or posting.validation_state != "valid" or posting.policy_version != POLICY_VERSION:
-            posting.geographic_eligibility, posting.classification_evidence = geographic_decision(facts)
-            posting.technology_inclusion = "unknown"
-            posting.seniority = "unknown"
-            posting.policy_version = POLICY_VERSION
-            posting.classified_at = run.observed_at
+            for key, value in _classification(facts, run.observed_at).items():
+                setattr(posting, key, value)
         posting.validation_state = "valid"
         posting.last_observed_at = run.observed_at
         posting.latest_valid_run = run

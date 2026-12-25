@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The documentation foundation and local runtime precede `feat/synthetic-ingestion`, which implements the approved relational posting model and fixture-only command. [Local development](local-development.md) records actual PostgreSQL/CLI/recovery/privilege/HTTP evidence; the [data model](data-model.md) defines the implemented contract. The owner reported pushing the earlier local commits; that does not authorize an assistant push of this new feature. No branch protection, CI, deployment or approved live integration is claimed.
+The source-neutral schema and synthetic-ingestion feature are merged in [PR #1](https://github.com/AlmisAli/jobindex/pull/1). The next branch, `feat/classification-policy`, implements the owner's selected technical-plus-adjacent scope and internal publication eligibility without live sources or public routes. [Local development](local-development.md) records actual verification; the [data model](data-model.md) defines contracts. No branch protection, CI, deployment or approved live integration is claimed.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 
@@ -10,7 +10,9 @@ The [README](../README.md), [product requirements](product-requirements.md), [ro
 
 ### Standing authorization for local commits
 
-After the foundation was presented for review, the owner authorized continued work without reviewing each commit. Local commits for completed, verified work may proceed without a separate approval prompt. Report actual changes, verification, limitations and commit identifiers afterward. This supersedes the original per-commit review gate; it does not authorize pushing, merging, deployment, external publication or independently deciding unresolved architecture. Source access and data-use permissions remain mandatory.
+After the foundation was presented for review, the owner authorized continued work without reviewing each commit. Local commits for completed, verified work may proceed without a separate approval prompt. Report actual changes, verification, limitations and commit identifiers afterward. That local-commit grant alone does not authorize external publication, merges, deployment or independently deciding unresolved architecture. Source access and data-use permissions remain mandatory.
+
+The owner subsequently authorized continuing approved work through feature branches and PRs, stating that the owner will merge the PRs. This separately authorizes the associated feature-branch pushes and PR creation without another per-push prompt. It does not authorize pushing to `main`, assistant merging, deployment, unapproved features, live requests or data use, or unrelated remote issue/repository administration.
 
 ## Feature lifecycle and approval gates
 
@@ -21,9 +23,9 @@ After the foundation was presented for review, the owner authorized continued wo
 5. **Implement only approved scope.** Maintain requirements, ADRs, threat/security documentation and tests alongside the feature. Avoid unrelated rewrites and preserve user changes. Record known limitations and technical debt without pretending an incomplete acceptance criterion is finished. An uncertain requirement goes back to human decision, not a silent shortcut.
 6. **Verify and present evidence.** For implementation features, report actual unit/integration and feature smoke outcomes, security review, relevant measurements and limitations under the testing strategy. Documentation-only changes require an appropriate rendering/link review rather than invented application test results. The coordinating reviewer reports what was actually checked; never label planned checks as executed.
 7. **Review evidence and commit completed work.** Inspect actual changes, verification results or explicit not-run status, unresolved risks and the conventional commit message. Under the standing local-commit authorization, commit cohesive verified work without asking for per-commit review, then report the result. Human feature acceptance remains distinct from a local commit; neither automated checks nor a commit authorize publication or waive unresolved design decisions.
-8. **Request push approval separately.** After any authorized commit, obtain explicit approval before pushing. Commit approval alone does not authorize a remote write. Report what is proposed for publication and ensure it contains no secrets, personal information or unauthorized data.
-9. **Open and review a pull request when authorized.** Use a PR to compare the feature branch against `main`, link the real issue, describe decisions and acceptance evidence, identify AI assistance and known limitations, and request human review. Obtain authorization for creating or changing remote issue/PR records rather than treating local documentation approval as permission. PR creation or a reviewer's suggestion does not authorize a merge.
-10. **Request merge approval separately.** Resolve review findings and report the final changes and check status. The human must explicitly approve merging the reviewed revision; material subsequent changes need renewed review. A passed check, approved commit or approved push never substitutes for merge permission. Do not merge or bypass review on the assistant's authority.
+8. **Publish the approved feature branch.** Check public-repository hygiene, then push under the owner's recorded branch/PR authorization when the work is within its scope. Ask only when the proposed action or scope is outside that grant; local commit permission alone remains insufficient.
+9. **Open and review a pull request.** Compare the feature branch against `main`, link an actual issue if one exists, describe decisions and exercised acceptance evidence, identify AI assistance/limits and request owner review. Do not invent issue numbers or treat PR authorization as unrelated remote-issue/repository administration authority.
+10. **Leave merging to the owner.** Resolve findings and report the final revision/check status. The owner will merge reviewed PRs; do not merge, push to `main` or bypass review on the assistant's authority. Passing checks, local commits, pushes and PR creation never substitute for merge/deployment authority.
 11. **Close out and identify the next approved work.** After an authorized merge, update the actual issue/PR status only as authorized. Continue work within the owner's approved direction without per-commit prompts; bring unresolved architecture or scope choices back to the owner. Deployment is separately authorized, not an automatic consequence of merge.
 
 Approvals must be explicit about the action and scope. If approval is ambiguous, do not perform that action. Do not reset, rewrite or manufacture history to make development look more active, and do not alter the user's unrelated work.
@@ -53,7 +55,7 @@ The foundation was committed locally as `09c766f` with this message:
 docs: establish project requirements and security baseline
 ```
 
-The owner has granted standing authorization for local commits after verification. Later features use messages matching their actual changes; this authorization does not permit a push, merge or deployment.
+The owner has granted standing authorization for verified local commits and, separately, approved-work feature-branch pushes/PRs. Later features use messages matching their actual changes. Merging remains the owner's action; deployment and source rights remain separately gated.
 
 ## AI transparency and public-repository hygiene
 

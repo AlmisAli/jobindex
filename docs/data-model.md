@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Status: **source-neutral relational schema and network-free synthetic ingestion implemented and PostgreSQL-verified**. The owner accepted the identity split in [ADR 0006](adr/0006-posting-identity.md), the local runtime in [ADR 0007](adr/0007-local-development-runtime.md), then approved implementing this synthetic vertical slice in [ADR 0008](adr/0008-synthetic-posting-ingestion.md). Live adapters, public search/publication, general text classification, scheduling and deployment remain unimplemented.
+Status: **source-neutral relational schema, network-free synthetic ingestion and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md). An internal publication eligibility assessment exists; actual public delivery/projection, live adapters, search, scheduling and deployment remain unimplemented.
 
 This contract describes one shared representation and its original-fixture-only demonstration. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). It does not select Lever or another provider, reduce the target product scope, or complete the authorized-source M1 acceptance gate.
 
@@ -107,9 +107,29 @@ Content revision starts at one. Increment it only when normalized source content
 
 Geography is separate from authorization/sponsorship. A source-stated Canadian location qualifies unless a global country restriction contradicts it; contradiction is unknown. Explicit Canada-remote or worldwide eligibility needs an explicit remote work model. A narrower allowed-country list excluding Canada overrides generic worldwide eligibility; consistent exclusions are ineligible. Vague location text, missing geography and a foreign location without a complete restriction remain unknown. The policy does not geocode, infer countries from city names or interpret free text.
 
-Technology inclusion and normalized seniority stay unknown. Preserve `source_seniority_text` and original geography/authorization statements. Expected geographic labels live in tests, not in source-supplied classification/publication fields; such input keys are refused.
+### Role and seniority classification
 
-Before a future public surface, one shared publication predicate must require all of:
+The owner selected **technical plus adjacent roles at any employer**, not all jobs at technology companies. `postings.classification.classify_role(title, source_seniority_text=None)` uses bounded, anchored role-title rules for explicit technical families plus product management, UX/UI/product design and research, technical program management and technical writing. Employer industry, description keywords, pay, years of experience and immigration statements are not inclusion evidence. Explicit corporate roles can be excluded; unrecognized disciplines, mixed jobs and ambiguous qualifiers remain unknown. Generic engineering leadership, security/QA and graphic design do not establish the selected technical discipline.
+
+Seniority is independently normalized from explicit title/source-level annotations. Supported labels are `intern`, `entry_level`, `junior`, `mid`, `senior`, `staff`, `principal`, `lead`, `manager`, `director`, `executive` and `unknown`; these are not a total ranking across career tracks. Missing/unrecognized annotations, incidental references to senior colleagues and negated experience requirements do not supply a level. Incompatible explicit labels remain unknown with both source references. Associate and Roman numeral grades alone do not imply a level. Product/program manager names a function, not managerial seniority; explicit Senior Product Manager remains senior.
+
+| Original title | Source seniority | Role inclusion | Normalized seniority |
+| --- | --- | --- | --- |
+| Senior Product Manager | absent | included | senior |
+| UX/UI Designer | absent | included | unknown |
+| Technical Program Manager | absent | included | unknown |
+| Technical Writer | Entry Level | included | entry_level |
+| Accountant | Senior | excluded | senior |
+| Engineer | absent | unknown | unknown |
+| Senior Software Engineer | Junior | included | unknown; conflicting evidence |
+
+Keep original title/source seniority unchanged. Evidence contains separate `geography`, `technology` and `seniority` objects with policy identifiers, reason codes and source-field references, not invented confidence scores. The current combined bundle is `synthetic-classification-v2`; component identifiers are `synthetic-geography-v1`, `technology-adjacent-v1` and `explicit-seniority-v1`. Change the combined bundle whenever component semantics change. Source timestamps remain facts, not classification evidence.
+
+These are original-fixture-verified rules, not a general language/industry classifier or measured live-source precision/recall. Approved real-source examples and adapter interpretation remain prerequisites before live use. Free-text worldwide wording is still not interpreted by the structured geography policy.
+
+### Internal publication eligibility
+
+`postings.publication.evaluate_publication(posting_id, *, operation, fields, now=None)` reads fresh database state and returns an immutable `PublicationDecision`. Supported operations are `display`, `index` and `api`; the caller must explicitly name the requested public fields. This is a point-in-time assessment, **not** public delivery, a durable authorization token or a public serializer. Eligibility requires all of:
 
 - A live, currently permitted scope and approved public fields/link/attribution conditions; synthetic scope always fails public publication.
 - A valid current record, an approved open-state/freshness interpretation and no required withdrawal/removal.
@@ -117,7 +137,25 @@ Before a future public surface, one shared publication predicate must require al
 - Required safe application/attribution links and permitted description/snippet presentation.
 - Resolved grouping conflicts and an approved representative-selection policy if more than one source posting is grouped.
 
-No `is_published` flag supplied by an adapter can bypass this predicate. Do not publish a union of one source's salary, another source's location and a third source's application link without an approved provenance policy. The initial singleton model avoids selecting among multiple sources; it does not solve that later policy. Source suspension must affect existing searchable data as well as future requests. Search implementation must keep visibility consistent transactionally; index mechanics and public grants remain undecided.
+The latest authorization revision wins, even when it is suspended, revoked, incomplete, future-dated or expired; never fall back to an older approval. Require a nonblank reviewed method/evidence reference/approver, a decision no later than the accepted observation, and an explicit permission deadline strictly after evaluation. The last valid run must belong to the scope, have succeeded/partial outcome, match the posting's observation time and reference that current authorization. A new approval revision therefore requires an accepted observation under that revision. Unknown seniority alone does not block publication.
+
+The supported reviewed metadata contract is deliberately strict:
+
+| Metadata | Supported meaning |
+| --- | --- |
+| `resource_scope` | Exactly `scope_key`, `application_hosts` and `source_hosts`. Scope key must match the immutable registry identity; hosts are exact lowercase DNS names, not wildcards. Application hosts must be nonempty. Unsupported resource restrictions deny rather than being ignored. |
+| `permitted_actions` | Explicit `store`, `normalize`, `display` and the requested operation. Display rights do not imply indexing or API rights. |
+| `permitted_fields` | Every requested field must be explicitly allowed and recognized. Core fields are title, employer name, application URL and application-link kind. Description requires its content-kind label. Private run, permission and classification-evidence metadata are not public fields. |
+| `retention.publication` | Exactly `version: publication-v1`, positive integer `max_age_seconds`, `open_state: explicit`, nonempty reviewed `content_kinds` subset of full_description/snippet, and a nonblank `removal_policy_reference`. No TTL/default is supplied. Other retention metadata is not interpreted by this assessment. |
+| `attribution` | Exactly `mode: none` for an explicit absence of an obligation, or `mode: source_link` plus bounded plain-text `text`. Source-link attribution requires the permitted/requested safe source URL. Other obligations are unsupported and deny. |
+
+Freshness is `last_observed_at <= evaluation_time < last_observed_at + max_age_seconds`; permission expiry is independently exclusive. Future observations, closed/unknown state, invalid facts, unknown/ineligible geography, excluded/unknown role, old combined policy and multisource groups fail. Freshness assessment does not close, purge or reconcile an omitted posting. Numeric source policy values still require source-specific human review.
+
+Application and requested/required source links require bounded HTTPS, exact approved DNS hosts and unambiguous valid authorities, without credentials, controls, whitespace, backslashes or IP/localhost destinations. They are navigation values only; this function never resolves/fetches them and is not an outbound SSRF policy. Reviewed full-description/snippet kind must match; no truncation or reconstruction supplies missing rights.
+
+The result exposes only `eligible`, fixed reason codes, current authorization ID, evaluation time, requested fields and a frozen supported attribution obligation. It returns no posting body or private permission evidence. Coarse locations/compensation field names mean a future approved projection, never permission to dump child dictionaries/evidence. Actual website/index/API delivery must recheck/enforce current eligibility, permitted projection, attribution and revision consistency at its delivery transaction boundary. Concurrent withdrawal/removal and index/cache invalidation are not implemented by returning this assessment.
+
+No adapter-supplied publish flag can bypass the boundary. Do not publish a union of one source's salary, another source's location and a third source's application link without an approved provenance policy. All nonsingleton groups are currently denied; representative selection remains unapproved. The runtime retains no private-posting grants or public job routes.
 
 ## Implemented synthetic-ingestion path
 
@@ -130,6 +168,7 @@ After the [local setup and capability launcher](local-development.md#initialize-
 | [`original-baseline.json`](../postings/fixtures/synthetic/original-baseline.json) | Three fictional valid postings: Canadian/foreign locations, location-linked explicit/predicted compensation, Canada-remote and unknown remote geography |
 | [`original-replacement.json`](../postings/fixtures/synthetic/original-replacement.json) | One complete replacement, declared partial coverage; changes facts and removes optional facts/children |
 | [`original-invalid.json`](../postings/fixtures/synthetic/original-invalid.json) | Three rejections: known invalid complete update, summary non-overwrite and unsafe destination; no invented new posting |
+| [`original-classification.json`](../postings/fixtures/synthetic/original-classification.json) | Seven fictional technical/adjacent, corporate, ambiguous and conflicting-seniority examples; no supplied derived labels |
 
 All content is original and fictional, without real contacts or downloaded job data. Synthetic HTTPS navigation hosts end in `.invalid`. The command never fetches them, resolves source hosts or accepts a URL/path as a fixture argument.
 
@@ -144,6 +183,8 @@ Invoke-JobindexCapability ingest @("ingest_synthetic", "original-invalid.json", 
 ```
 
 On a fresh dataset, the first command creates three postings/jobs; its exact replay returns the same run/counts. A new unchanged observation creates none and changes no content revision. Replacement reports one change and a partial outcome; invalid input reports three rejections and preserves last-valid facts. Summary JSON contains run ID/outcome/coverage/checkpoint/counts, never posting bodies. Record rejection is a completed partial run, not a command-level exception. Reuse a run key only for its identical snapshot; use a new key for a new observation. Optional `--observed-at` must be timezone-aware ISO8601 and comes from the coordinator, not record content.
+
+For the role/level demonstration, run `Invoke-JobindexCapability ingest @("ingest_synthetic", "original-classification.json", "--run-key", "demo-classification-v2")`. On a fresh dataset it accepts seven records with the decisions shown above. Exact replay reuses the run. On retained data, do not reuse a run key saved under the older geography-only policy: the compatible-metadata check intentionally refuses it. Use a new observation/run key to reevaluate unchanged facts under the new bundle without changing content revision; do not reset the database or rewrite old run metadata.
 
 The fixtures-only `.gitattributes` rule pins JSON line endings to LF even when Windows Git enables automatic CRLF conversion. Checkout must not silently change the bytes identifying an existing run. Actual file edits still require the same exact-byte replay check; the importer does not normalize away a mismatch.
 
@@ -163,11 +204,11 @@ The shared internal service is `postings.ingestion.ingest_fixture(scope_key, run
 
 Acquire a per-scope session advisory lock without retries; check pause state after acquisition and at each record boundary. Within each record transaction, write the job/posting, replacement children and run checkpoint/counters together. A failure rolls back that record, preserves earlier commits and records only a bounded interrupted diagnostic if the connection still works. Process death may leave outcome running; matching input resumes the last committed index. Always release the session lock, or close the connection if unlock fails.
 
-No payload archive, automatic retry, scheduler, fault-injection CLI flag, absence expiry, duplicate matching, source adapter or public publication predicate is added. The runtime has no private-posting grants or job routes instead of a fake `publishable=False` implementation. Destroy only an owned disposable demonstration dataset, never an unrelated volume.
+No payload archive, automatic retry, scheduler, fault-injection CLI flag, absence expiry, duplicate matching or source adapter is added. Role/level decisions and the internal eligibility assessment do not publish anything: the runtime still has no private-posting grants or job routes. Destroy only an owned disposable demonstration dataset, never an unrelated volume.
 
 ### Behavioral acceptance examples and coverage boundaries
 
-PostgreSQL regressions and actual CLI/process-death scenarios exercise the synthetic invariants below. Live revocation/removal, external content handling and public search/detail/API enforcement remain future gates, not executed outcomes. Use controlled T1 < T2 < T3; synthetic rows stay nonpublic.
+PostgreSQL regressions and actual CLI/process-death/policy scenarios exercise the synthetic invariants below. Fictional future-live policy metadata is constructed only in disposable test/smoke transactions, not bootstrapped as real approval. Live withdrawal/removal and public search/detail/API enforcement remain future gates, not executed outcomes. Use controlled T1 < T2 < T3; synthetic rows stay nonpublic.
 
 | ID | Scenario | Required observable state |
 | --- | --- | --- |
@@ -204,9 +245,9 @@ The configured ingestion identity reads registry/authorization metadata and muta
 | FR-05; SEC-016 | Composite uniqueness, per-record transaction, replay/ordering contract, honest partial runs | Actual repeated/changed/failed synthetic persistence; interruption proof, not mocked database echoes |
 | FR-07, FR-08, FR-09, FR-11, FR-17 | Stable grouping anchor and lifecycle/publication requirements only | Later approved expiry, duplicate policy and search/UI/API evidence; not delivered by this design or synthetic persistence |
 
-The owner approved executable synthetic ingestion; bounded validation, relational/transaction safeguards, replay/recovery and actual PostgreSQL/CLI verification are implemented as recorded in [local evidence](local-development.md#executed-verification). Before live work still require scoped rights, reviewed grants/network isolation, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention and ingestion gates. Before public work additionally require technology classification, freshness/group representative rules, approved fields/search consistency/grants and public-surface gates.
+The owner approved executable synthetic ingestion and then technical-plus-adjacent classification; local implementation and actual PostgreSQL/CLI evidence are recorded in [local development](local-development.md#executed-verification) and ADRs 0008–0009. Before live work still require scoped rights, approved examples, reviewed grants/network isolation, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention/removal and ingestion gates. Before public work additionally require representative selection for multisource groups, actual safe field projections/attribution rendering, search consistency/grants and delivery-time enforcement of the eligibility assessment.
 
-No live permission, technology taxonomy, deduplication policy, scheduler, deployment, search ranking or public contract is inferred from synthetic persistence.
+No live permission, real-source classifier quality, deduplication policy, scheduler, deployment, search ranking or completed public delivery contract is inferred from synthetic persistence or fictional policy metadata.
 
 ## Historical design issue brief — not created on GitHub
 

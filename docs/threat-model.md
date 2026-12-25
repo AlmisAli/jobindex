@@ -6,6 +6,8 @@ This is the target-system threat model, not a deployed-system assessment or sour
 
 Approved architecture: Django modular monolith, PostgreSQL authoritative storage/initial full-text search, templates/selective HTMX and separately running isolated ingestion workers. The local implementation exposes loopback readiness/PostgreSQL and a separate fixture CLI, not public search or a live worker. Its ingestion role covers the whole disposable synthetic dataset, not isolated source rows. Accounts, hosting, live integrations, public contracts and scheduling remain open; ADRs [0007](adr/0007-local-development-runtime.md) and [0008](adr/0008-synthetic-posting-ingestion.md) record the implemented boundary.
 
+[ADR 0009](adr/0009-classification-publication-policy.md) adds conservative title/source-level evidence and an internal current-metadata publication assessment, not a public serializer or permission token. Misclassification remains possible on unreviewed source wording; original cases do not establish live accuracy. Permission/content can change after assessment, so future public delivery must enforce current eligibility, field projection, attribution and revision consistency at its transaction boundary. No concurrent withdrawal/removal protection is claimed by this preflight result.
+
 Security objectives are to:
 
 1. Publish only authorized, validated job data with provenance and defensible freshness; preserve source permissions and Canadian eligibility rules.

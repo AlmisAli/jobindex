@@ -1,12 +1,12 @@
 # Product requirements
 
-Status: product baseline with separately approved local runtime and synthetic posting persistence implemented. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization. No live ingestion, public search service or deployment exists.
+Status: product baseline with separately approved local runtime, synthetic persistence and technical-plus-adjacent classification implemented. Internal publication eligibility is assessed, but no public delivery/search or live ingestion/deployment exists. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization.
 
 ## Purpose and users
 
 Build a publicly deployable search engine and continuously maintained index of authorized Canadian technology job postings. Serve internship, new-graduate and experienced candidates. Demonstrate software engineering, systems design, data engineering, security, DevOps and full-stack skills through verifiable work, not invented coverage or performance claims.
 
-Expansion to other countries and industries is a future capability, not part of initial Canadian-tech delivery. The full target below is retained; phasing does not silently remove features.
+Expansion beyond Canadian-eligible technical and selected adjacent occupations is a future capability, not part of this initial delivery. Employer industry is not an inclusion filter: qualifying roles may be at banks, hospitals, governments or other employers. The full target below is retained; phasing does not silently remove features.
 
 ## Approved baseline
 
@@ -18,6 +18,7 @@ Expansion to other countries and industries is a future capability, not part of 
 - [Separate job and source posting identity](adr/0006-posting-identity.md), initially singleton groups without automatic merging.
 - [Host virtualenv and local containerized PostgreSQL](adr/0007-local-development-runtime.md).
 - [Relational posting facts and checkpointed original synthetic ingestion](adr/0008-synthetic-posting-ingestion.md); implemented locally, not a completed authorized live-source integration.
+- [Evidence-based role/seniority classification and internal publication eligibility](adr/0009-classification-publication-policy.md); the owner selected technical plus adjacent roles at any employer. Original-data verification does not approve live sources or public delivery.
 
 ## Functional requirements
 
@@ -54,7 +55,9 @@ Expansion to other countries and industries is a future capability, not part of 
 | Toronto and New York locations for one role | Include Canadian opportunity; preserve both source locations without implying New York is Canadian |
 | Canada-based role requiring existing Canadian work authorization | Include; preserve authorization condition; do not imply sponsorship |
 
-Technology-role classification, worldwide wording interpretation, evidence precedence and handling of uncertain industry/seniority remain to be specified with real source examples before implementation. A role being posted by a technology company alone is not a settled inclusion rule.
+The owner selected **technical plus adjacent roles at any employer**: technical software/data/AI/infrastructure/security/hardware/embedded/IT/QA plus product management, UX/UI/product design/research, technical program management and technical writing. Generic sales/HR/finance/marketing roles are not included merely because an employer is a technology company. Explicit domain evidence is required for ambiguous engineering/security/QA/design titles; unresolved titles remain unknown.
+
+The [implemented evidence-only policy](data-model.md#eligibility-and-publication-boundary) preserves source statements, normalizes only explicit seniority and leaves conflicts unknown. It is verified on original local examples, not validated for real-source precision/recall. Approved real-source examples and provider-specific wording/evidence interpretation remain required before live use/publication; general worldwide free-text interpretation remains open.
 
 ## Non-functional requirements
 
@@ -80,7 +83,7 @@ Not initially proposed: hosted job applications/resumes, employer billing, appli
 
 ## Open decisions and feature gates
 
-- Define technology-role classification and candidate-facing filter meanings, including salary currency/period and unknown values.
+- Validate the evidence-only role/level policy with approved real-source examples; define candidate-facing filter meanings, including career-track/unknown values and salary currency/period.
 - Choose the first source only after its [evaluation](source-evaluation-register.md); no candidate is pre-authorized.
 - Detail the schema around the approved job/source identity split, including duplicate policy, expiration evidence and timestamp semantics before M1/M2 implementation.
 - Choose scheduling/job execution, authentication, notification delivery and hosting when requirements justify them.

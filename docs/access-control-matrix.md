@@ -8,6 +8,8 @@ The approved architecture is a Django modular monolith with separately running i
 
 All permissions are default deny. An unlisted action, principal or resource is denied until explicitly reviewed. A grant does not imply network reachability, public exposure, permission to delegate it or access to unrelated rows/columns. Human privileges must be individually attributable. Application-level capabilities below are not a decision to create one database role per human user.
 
+The internal [publication eligibility assessment](data-model.md#internal-publication-eligibility) grants no database or public capability. It checks explicit requested fields/operations against current reviewed metadata and returns a point-in-time decision/attribution obligation only. Actual public projection, delivery-time consistency and withdrawal/removal enforcement remain required; runtime private-posting access is still denied.
+
 ### Permission notation
 
 - **Read published**: approved public job fields only, including approved attribution/freshness metadata; no raw source payloads or internal state.
