@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "coverage": "partial",
+  "records": [
+    {
+      "record_kind": "complete",
+      "external_id": "aurora-001",
+      "employer_name": "Aurora Teapot Laboratory (fictional)",
+      "title": "Senior Software Developer, Kettle Telemetry",
+      "description_text": "Original fictional replacement observation. The imaginary telemetry team now supports a larger fleet; previous optional locations, salary and sponsorship statements are no longer supplied.",
+      "content_kind": "full_description",
+      "application_url": "https://aurora-teapot.invalid/careers/aurora-001/apply",
+      "application_link_kind": "employer",
+      "locations": [{"location_key": "ca-ottawa", "original_text": "Ottawa, Ontario, Canada — onsite", "city": "Ottawa", "region": "Ontario", "country_code": "CA", "work_model": "onsite"}],
+      "source_updated_at": "2026-12-03T14:00:00Z",
+      "source_state": "open"
+    }
+  ]
+}

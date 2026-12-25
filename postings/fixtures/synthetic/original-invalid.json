@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "coverage": "complete",
+  "records": [
+    {
+      "record_kind": "complete",
+      "external_id": "aurora-001",
+      "employer_name": "Aurora Teapot Laboratory (fictional)",
+      "title": "This invalid observation must not replace stored facts",
+      "description_text": "Original fictional malformed salary observation, intentionally rejected without retaining this text.",
+      "content_kind": "full_description",
+      "application_url": "https://aurora-teapot.invalid/careers/aurora-001/apply",
+      "application_link_kind": "employer",
+      "compensation": [{"scope_kind": "posting", "lower_amount": "200.00", "upper_amount": "100.00", "basis": "explicit"}]
+    },
+    {
+      "record_kind": "summary",
+      "external_id": "cedar-remote",
+      "title": "Sparse summaries must not overwrite complete observations"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "never-created",
+      "employer_name": "Imaginary Broken Link Workshop (fictional)",
+      "title": "Fictional Role",
+      "description_text": "This intentionally invalid destination must never be fetched or persisted.",
+      "content_kind": "full_description",
+      "application_url": "http://broken-link.invalid/apply",
+      "application_link_kind": "employer"
+    }
+  ]
+}

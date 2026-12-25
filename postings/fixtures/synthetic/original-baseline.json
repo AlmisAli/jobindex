@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "coverage": "complete",
+  "records": [
+    {
+      "record_kind": "complete",
+      "external_id": "aurora-001",
+      "employer_name": "Aurora Teapot Laboratory (fictional)",
+      "title": "Software Developer, Kettle Telemetry",
+      "description_text": "Original fictional demonstration posting. Build a telemetry service for imaginary self-warming teapots. No real vacancy or employer is represented.",
+      "content_kind": "full_description",
+      "application_url": "https://aurora-teapot.invalid/careers/aurora-001/apply",
+      "application_link_kind": "employer",
+      "source_url": "https://fixture-catalog.invalid/aurora-001",
+      "locations": [
+        {"location_key": "ca-ottawa", "original_text": "Ottawa, Ontario, Canada — hybrid", "city": "Ottawa", "region": "Ontario", "country_code": "ca", "work_model": "hybrid", "evidence": {"statement": "Fictional office location supplied by the fixture author"}},
+        {"location_key": "us-boston", "original_text": "Boston, Massachusetts, US — onsite", "city": "Boston", "region": "Massachusetts", "country_code": "US", "work_model": "onsite"}
+      ],
+      "compensation": [
+        {"scope_kind": "location", "location_key": "ca-ottawa", "scope_text": "Ottawa band only", "lower_amount": "95000.00", "upper_amount": "120000.00", "currency": "cad", "period": "year", "basis": "explicit", "evidence": {"statement": "Fictional published salary range"}},
+        {"scope_kind": "location", "location_key": "us-boston", "lower_amount": 105000, "upper_amount": 135000, "currency": "USD", "period": "year", "basis": "predicted", "evidence": {"statement": "Explicitly fictional estimate, not an employer promise"}}
+      ],
+      "geography": {},
+      "work_authorization_text": "Applicants must already be authorized to work at their selected office.",
+      "sponsorship_text": "Sponsorship availability is not specified.",
+      "source_seniority_text": "Intermediate or equivalent experience",
+      "source_published_at": "2026-12-01T09:00:00-05:00",
+      "source_updated_at": "2026-12-02T14:00:00Z",
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "cedar-remote",
+      "employer_name": "Cedar Cloud Orchard (fictional)",
+      "title": "Software Developer, Kettle Telemetry",
+      "description_text": "Original fictional demonstration role maintaining imaginary orchard sensor dashboards. This is not an advertised vacancy.",
+      "content_kind": "snippet",
+      "application_url": "https://demo-board.invalid/apply/cedar-remote",
+      "application_link_kind": "aggregator",
+      "locations": [{"location_key": "remote", "original_text": "Remote within Canada", "work_model": "remote"}],
+      "compensation": [{"scope_kind": "posting", "lower_amount": "48.50", "currency": "CAD", "period": "hour", "basis": "explicit"}],
+      "geography": {"eligible_countries": ["CA"], "restriction_text": "Employment is restricted to Canada."},
+      "source_state": "open"
+    },
+    {
+      "record_kind": "complete",
+      "external_id": "drift-unknown",
+      "employer_name": "Drift Paper Observatory (fictional)",
+      "title": "Platform Developer",
+      "description_text": "Original fictional demonstration role supporting a paper telescope simulator. Remote geography has deliberately not been supplied.",
+      "content_kind": "full_description",
+      "application_url": "https://drift-paper.invalid/jobs/drift-unknown",
+      "application_link_kind": "employer",
+      "locations": [{"location_key": "remote", "original_text": "Remote", "work_model": "remote"}],
+      "source_state": "unknown"
+    }
+  ]
+}

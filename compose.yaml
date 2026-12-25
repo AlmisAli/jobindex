@@ -1,0 +1,28 @@
+name: jobindex-local
+
+services:
+  db:
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+    environment:
+      POSTGRES_DB: jobindex_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${JOBINDEX_POSTGRES_PASSWORD:?Set the local bootstrap password}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      JOBINDEX_MIGRATION_PASSWORD: ${JOBINDEX_MIGRATION_PASSWORD:?Set the local migration password}
+      JOBINDEX_DB_PASSWORD: ${JOBINDEX_DB_PASSWORD:?Set the local runtime password}
+      JOBINDEX_INGEST_PASSWORD: ${JOBINDEX_INGEST_PASSWORD:?Set the local ingestion password}
+    ports:
+      - "127.0.0.1:${JOBINDEX_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./dev/postgres/001-roles.sql:/docker-entrypoint-initdb.d/001-roles.sql:ro
+      - ./dev/postgres/002-ingestion-role.sql:/docker-entrypoint-initdb.d/002-ingestion-role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "jobindex_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  postgres-data:

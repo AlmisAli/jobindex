@@ -1,0 +1,244 @@
+# Local Django and PostgreSQL development
+
+## Scope and safety
+
+The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral posting models and a network-free synthetic-ingestion CLI. Readiness, protected migrations, original fixtures and checkpoint recovery are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
+
+Use only disposable local development data. The database port is bound to `127.0.0.1`; run Django on `127.0.0.1` too. These settings intentionally do not configure TLS, production serving, authentication, private remote administration or backups. Do not use this environment for live-source content, personal data, shared hosting or public exposure. Those require the existing security gates and separate approval.
+
+## Prerequisites and dependency policy
+
+- Windows with Python 3.12 and Docker Desktop in Linux-container mode. Use `py -3.12` explicitly: on the reviewed workstation, plain `python` selects 3.11.7 instead.
+- Docker Compose v2 or newer. Start Docker Desktop before database commands; `docker desktop start` is supported by the installed CLI.
+- Django 5.2 LTS, supported through April 2028 according to the [official release policy](https://www.djangoproject.com/download/); Python compatibility is documented in the [installation FAQ](https://docs.djangoproject.com/en/5.2/faq/install/#what-python-version-can-i-use-with-django).
+- PostgreSQL 18.7 in the digest-pinned official Debian Bookworm image. Version 18 is supported through November 2030 according to the [PostgreSQL policy](https://www.postgresql.org/support/versioning/). The [official image documentation](https://github.com/docker-library/docs/blob/master/postgres/README.md) specifies initialization behavior and the PostgreSQL 18+ data-volume location.
+- Psycopg 3 binary distribution for local Windows development; no local compiler or PostgreSQL client installation required. Its [installation guidance](https://www.psycopg.org/psycopg3/docs/basic/install.html) distinguishes this from a deployment driver/build choice.
+
+The reviewed installed Python is 3.12.10. It demonstrates local compatibility, **not that the interpreter is the current security patch**. Django officially supports the latest micro release of each supported Python series. Upgrade/review the interpreter before using an operated environment; the dependency audit below does not audit Python, Docker Desktop or operating-system vulnerabilities. No machine-wide interpreter upgrade is performed by this feature.
+
+## Create the host environment
+
+From the repository root in PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip --isolated install --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r requirements-dev.txt
+```
+
+Activation is optional; using the explicit executable avoids execution-policy changes and interpreter ambiguity. `.venv`, bytecode and local `.env` files are ignored. The application does not automatically load `.env` files. Never put real secrets in committed files, shell commands shared as evidence, issue text or URLs.
+
+`requirements.txt` locks runtime dependencies; `requirements-dev.txt` additionally locks pip-tools and pip-audit. Input constraints live in the corresponding `.in` files. Locks include hashes and were generated on Windows/Python 3.12. A future deployment target needs its own dependency/platform review, not an assumption that a local lock proves deployment compatibility.
+
+## Supply local secrets
+
+For a **fresh, disposable database**, generate independent values in the current PowerShell session without printing them:
+
+```powershell
+function New-LocalSecret {
+    $bytes = New-Object byte[] 48
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($bytes)
+        [Convert]::ToBase64String($bytes)
+    } finally {
+        $rng.Dispose()
+    }
+}
+$env:DJANGO_SECRET_KEY = New-LocalSecret
+$env:JOBINDEX_POSTGRES_PASSWORD = New-LocalSecret
+$env:JOBINDEX_MIGRATION_PASSWORD = New-LocalSecret
+$env:JOBINDEX_DB_PASSWORD = New-LocalSecret
+$env:JOBINDEX_INGEST_PASSWORD = New-LocalSecret
+```
+
+Every Django profile requires `DJANGO_SECRET_KEY` and only its own database password: runtime `JOBINDEX_DB_PASSWORD`, migration `JOBINDEX_MIGRATION_PASSWORD`, ingestion `JOBINDEX_INGEST_PASSWORD`. Missing required values fail startup. Compose requires all four database passwords, including `JOBINDEX_POSTGRES_PASSWORD`. `JOBINDEX_DB_PORT` defaults to 55432 and is shared by Django/Compose. Application profiles use fixed database `jobindex_dev`; tests use explicitly disposable `jobindex_test`.
+
+Secrets are session-local, not persisted by the project. Keep the original database credentials in an appropriate private password store if retaining the volume across sessions. **Do not regenerate credentials against an existing volume and expect rotation:** official image initialization runs only on an empty data directory. Updating environment values does not change existing role passwords or apply edited initialization SQL. Changing existing credentials/permissions needs an explicit database change; a destructive volume reset is not an automatic repair.
+
+Docker daemon administrators can inspect container environment values and access the database volume. This is a local development arrangement, not a secret-management or untrusted-multi-user isolation solution. Do not print `docker compose config`, inspect environment sections or attach raw diagnostic output to public issues. Use `docker compose config --quiet` for syntax validation without resolved secrets.
+
+## Initialize schema and synthetic scope
+
+Start/update this project's container without deleting its volume. For a retained original-runtime volume, `up` installs the new SQL mount but PostgreSQL does not rerun initialization; the explicit additive `002` command below creates only the missing ingestion role and grants, never rotates an existing password. Keep the existing bootstrap/migration/runtime passwords; supply the ingestion role's original password if it already exists.
+
+```powershell
+docker desktop start
+docker compose config --quiet
+docker compose up -d --wait --wait-timeout 120 db
+if ($LASTEXITCODE -ne 0) { throw "Database startup failed" }
+docker compose exec -T -e JOBINDEX_INGEST_PASSWORD db psql -U postgres -d jobindex_dev -f /docker-entrypoint-initdb.d/002-ingestion-role.sql
+if ($LASTEXITCODE -ne 0) { throw "Additive ingestion-role initialization failed" }
+
+function Invoke-JobindexCapability {
+    param(
+        [ValidateSet("runtime", "migrate", "ingest")][string]$Capability,
+        [string[]]$DjangoArguments
+    )
+    $profiles = @{
+        runtime = "jobindex.settings"
+        migrate = "jobindex.settings_migrate"
+        ingest = "jobindex.settings_ingest"
+    }
+    $passwordNames = @{
+        runtime = "JOBINDEX_DB_PASSWORD"
+        migrate = "JOBINDEX_MIGRATION_PASSWORD"
+        ingest = "JOBINDEX_INGEST_PASSWORD"
+    }
+    $hidden = @{}
+    foreach ($name in "JOBINDEX_POSTGRES_PASSWORD", "JOBINDEX_MIGRATION_PASSWORD", "JOBINDEX_DB_PASSWORD", "JOBINDEX_INGEST_PASSWORD") {
+        if ($name -ne $passwordNames[$Capability]) {
+            $hidden[$name] = [Environment]::GetEnvironmentVariable($name)
+            [Environment]::SetEnvironmentVariable($name, $null, "Process")
+        }
+    }
+    try {
+        & .\.venv\Scripts\python.exe manage.py @DjangoArguments "--settings=$($profiles[$Capability])"
+        if ($LASTEXITCODE -ne 0) { throw "Django command failed for $Capability." }
+    } finally {
+        foreach ($name in $hidden.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $hidden[$name], "Process")
+        }
+    }
+}
+
+Invoke-JobindexCapability migrate @("migrate", "--noinput")
+Invoke-JobindexCapability migrate @("bootstrap_synthetic")
+```
+
+The launcher temporarily removes all other database passwords from each Django child's environment and restores the control shell afterward. Keep it defined in this session for the commands below and the [fixture demonstration](data-model.md#implemented-synthetic-ingestion-path). The web process must not inherit bootstrap/migration/ingestion passwords. WSGI additionally refuses either privileged command profile; routine ingestion rejects the migration identity outside the test database.
+
+Bootstrap creates only the fixed enabled original-fixture scope, not a source permission approval. A matching enabled scope is reused; a paused/mismatched scope fails without being repaired or reenabled. Operator pause checks occur at record boundaries. Do not change the immutable scope identity or insert fake live permission approvals to bypass the source gate.
+
+## Start and exercise the runtime
+
+In the same PowerShell session:
+
+```powershell
+Invoke-JobindexCapability runtime @("check")
+Invoke-JobindexCapability runtime @("test", "tests")
+Invoke-JobindexCapability runtime @("runserver", "127.0.0.1:8000", "--noreload")
+```
+
+The `tests` label above runs the focused readiness regression only; the complete PostgreSQL suite has its own protected test-database setup below. Do not use the runtime identity for migrations or fixture writes.
+
+Use a second terminal to inspect the endpoint:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8000/health/ready/ -UseBasicParsing
+```
+
+The real endpoint executes `SELECT 1` using the runtime role. It returns `200` with `{"status":"ready"}` only after the query succeeds; database errors return `503` with `{"status":"unavailable"}` without backend details. Both responses are non-cacheable. Only GET and HEAD are allowed. Connection and statement timeouts are three seconds for bounded local diagnostics, not a production SLO. No administration, accounts, posting content or public search route is mounted. Unknown hosts are rejected; debugging disclosures are disabled.
+
+Django's development server is not a production server. Stop it with Ctrl+C. Stop only this project's database with `docker compose stop db`; `docker compose start --wait db` restarts the same initialized data. Restarting does not require deleting the volume or regenerating credentials.
+
+## Database privilege boundary
+
+The initialization SQL creates:
+
+| Identity | Purpose | Effective scope |
+| --- | --- | --- |
+| `postgres` | Local container bootstrap/maintenance only | Superuser inside this disposable container; never the Django runtime credential |
+| `jobindex_migrator` | Protected migrations and synthetic registry bootstrap | Owns application schema; no superuser, role/database creation, replication or RLS bypass. Fixture service accepts this identity only on `jobindex_test`. |
+| `jobindex_runtime` | Readiness web process | Connect/schema usage and migration-history SELECT; read-only transaction default; no private posting/registry/run reads, object creation or migration membership |
+| `jobindex_ingest` | Sequential original-fixture ingestion | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
+
+Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. There is no blanket future-table SELECT grant. See [ADR 0008](adr/0008-synthetic-posting-ingestion.md) and the [data contract](data-model.md).
+
+The ingestion role covers the **whole disposable synthetic dataset**, not separately protected live-source rows. No RLS, live authorization evaluator, worker egress sandbox or personal-data isolation assessment is implemented. All live scopes are refused regardless of approval metadata. Do not introduce live/personal data into this environment.
+
+## Run PostgreSQL regressions
+
+Only on this owned disposable development instance, create the test database **once** through the bootstrap identity. If `jobindex_test` already exists, stop and verify its ownership/disposability instead of dropping or overwriting it; then omit creation and use the suite command. Tests flush its application data; `--keepdb` retains schema/database, not test records. The migration role deliberately stays `NOCREATEDB`.
+
+```powershell
+docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE jobindex_test OWNER jobindex_migrator;"
+if ($LASTEXITCODE -ne 0) { throw "Test database creation failed; inspect existing ownership/data" }
+docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "REVOKE ALL ON DATABASE jobindex_test FROM PUBLIC; GRANT CONNECT, TEMPORARY ON DATABASE jobindex_test TO jobindex_migrator;"
+if ($LASTEXITCODE -ne 0) { throw "Test database grants failed" }
+Invoke-JobindexCapability migrate @("test", "tests", "postings", "--keepdb", "--noinput")
+Invoke-JobindexCapability migrate @("makemigrations", "--check", "--dry-run", "--noinput")
+```
+
+`002` grants the migration role maintenance-database CONNECT for Django's existing-test-database inspection, not database creation. Tests use real PostgreSQL, not SQLite. The symlink test skips if Windows denies symbolic-link creation; do not describe that case as passed.
+
+## Maintain dependencies
+
+After reviewing dependency changes, regenerate both locks in the Windows/Python 3.12 environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m piptools compile --generate-hashes --allow-unsafe --strip-extras --index-url https://pypi.org/simple --output-file requirements.txt requirements.in
+.\.venv\Scripts\python.exe -m piptools compile --generate-hashes --allow-unsafe --strip-extras --index-url https://pypi.org/simple --output-file requirements-dev.txt requirements-dev.in
+.\.venv\Scripts\python.exe -m pip --isolated install --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pip_audit -r requirements-dev.txt --disable-pip --no-deps
+```
+
+Review advisories and licenses, rerun the actual PostgreSQL/HTTP checks after updates, and commit cohesive dependency changes. An audit reports known advisories at that time, not proof of a vulnerability-free system. Refresh the PostgreSQL image digest deliberately after reviewing its upstream patch/image changes and repeating the smoke run; digest pinning must not mean indefinite stale-image use. No automated updater or CI provider is selected here.
+
+Installed metadata identifies Django and pip-tools as BSD-3-Clause, and Psycopg/Psycopg-binary as LGPL-3.0-only. Pip-audit supplies an Apache Software License classifier, without a license expression/version in that metadata. These are observed dependency metadata, not a legal clearance or a project license selection. No third-party package sources or wheels are vendored into the repository.
+
+## Data and cleanup
+
+The named volume persists schema and synthetic rows across container recreation/restart. It contains no approved live jobs or personal records. Stop the database when unused. Remove demonstration data only from a disposable dataset you own; `docker compose down` preserves its volume, while `--volumes` deletes the database and is destructive. Never reset useful/unrelated data as automatic troubleshooting.
+
+There is no backup, restoration, shared deployment or production retention policy in this local-only feature. Those remain gates before operating real workloads.
+
+## Executed verification
+
+The coordinating assistant exercised the working feature on Windows using Python 3.12.10, Django 5.2.20, Psycopg 3.3.11, Docker client 29.2.1, Compose 5.0.2 and PostgreSQL 18.7. Credentials were independently generated in memory for a uniquely named disposable Compose project; no secret values or third-party job data were stored in the repository.
+
+| Check | Actual result |
+| --- | --- |
+| Hash-locked installation; `pip check` | Runtime/development locks installed successfully; no broken requirements |
+| `pip_audit -r requirements-dev.txt --disable-pip --no-deps` | No known vulnerabilities reported; Python/OS/Docker/image vulnerabilities are not covered by this package audit |
+| `manage.py check` | No issues, none silenced |
+| `manage.py test tests --verbosity 2` | One focused database-error regression passed; no test database needed. Initial connection-proxy patch interfered with Django test teardown; replacing only the view module's connection reference fixed test isolation, then the regression passed. |
+| Required secret missing | Startup failed for each absent required value; diagnostic output did not contain credential values |
+| Fresh PostgreSQL initialization and identity | Healthy fresh container; actual identity `jobindex_runtime`; PostgreSQL 18.7; runtime read-only default on |
+| Privilege boundary | Migration role created a disposable probe table. Runtime was denied reads of that table, `CREATE TABLE` even after disabling its read-only default, and `SET ROLE jobindex_migrator`. Neither application role had superuser/create-database/create-role/replication/RLS-bypass flags. Probe table removed afterward. |
+| Actual loopback HTTP | `manage.py runserver --noreload` served GET/HEAD readiness as 200/non-cacheable; POST returned 405; unapproved Host returned 400; database port mapping was loopback-only. The web process did not inherit bootstrap/migration credentials. |
+| Actual database outage/recovery | Stopping only the smoke database changed readiness to 503 with the bounded generic response; restarting the same initialized database restored 200 without a volume reset |
+
+The original runtime smoke's HTTP process and assistant-created container/network/volume were removed afterward; default development resources and user databases were not targeted. The virtual environment remains, and Docker Desktop was not stopped globally. The following synthetic feature adds scoped evidence, not a public/deployed security assessment.
+
+### Synthetic-ingestion verification
+
+Verified 2026-12-25 UTC on `feat/synthetic-ingestion`, using the same locked Python/Django/Psycopg/PostgreSQL versions. The coordinating assistant ran a uniquely named fresh Compose project on an unused loopback port, with independently generated in-memory secrets and role-filtered child environments.
+
+| Check | Actual result |
+| --- | --- |
+| Protected initial migration and bootstrap | Both migrations applied as actual `jobindex_migrator`; fixed original-fixture scope created; no source authorization approval created |
+| Actual fixture CLI as `jobindex_ingest` | Baseline created three singleton jobs/postings; terminal replay returned the same run; new unchanged observation created/changed none; replacement changed one with partial coverage; invalid fixture rejected three; valid restoration reused identities |
+| Stored facts and restart durability | Original Canadian/foreign locations, exact explicit/predicted location salaries, first observation and revision retained; database stop/restart preserved all five smoke postings/jobs, including two process-death examples; zero authorization approvals |
+| Abrupt process death | Worker exited with code 23 during the second record's child write. First checkpoint committed; second posting/job rolled back; PostgreSQL released its session lock. Matching replay resumed running checkpoint 1 to 2 with stable first identity and exactly two created records |
+| Real PostgreSQL regression suite | `manage.py test tests postings --keepdb --noinput --verbosity 1`: 33 discovered, 32 passed, one symlink-creation case skipped for missing Windows privilege |
+| Policy-transition regression | Unchanged facts initially retained an older policy's wrong decision; focused regression failed before correction. After correction, new observation reevaluated current geography/evidence without incrementing content revision/change count; actual ingestion-role smoke and full suite passed |
+| Schema consistency and reversible guards | `makemigrations --check --dry-run --noinput` reported no changes; guard migration reversed/reapplied successfully with five existing synthetic postings |
+| Retained-volume additive SQL | Explicit `002` execution with a different supplied ingestion secret did not rotate the existing role; the original credential still executed the fixture CLI |
+| Fixture checkout bytes | Windows automatic-CRLF checkout initially changed baseline bytes and would break exact replay. A fixtures-only LF attribute restored byte-identical checkout for all three original JSON files without weakening the input-digest check |
+| Actual identity denials | Runtime denied posting/registry/authorization/run reads, role elevation and DDL even with read-only default turned off; ingestion denied registry/permission changes, trigger disabling, role elevation and DDL. Both roles had no superuser/create-database/create-role/replication/RLS-bypass flags |
+| Capability-only startup | Every profile worked with only its own database password and Django secret; removing either required value failed without credential values in diagnostics. Migration/ingestion WSGI startup refused; runtime and normal-database migration profiles refused routine ingestion |
+| Actual populated-schema HTTP | GET/HEAD readiness 200/non-cacheable, POST 405, unapproved Host 400; `/jobs/`, `/api/jobs/` and `/admin/` 404. Stopping only the smoke database returned private non-cacheable 503; restarting returned 200. Web inherited only the runtime database password |
+| Documentation and hygiene | 21 Markdown documents rendered; 163 local links resolved; eight PowerShell blocks parsed. The documented launcher executed all three actual credential boundaries, protected bootstrap reuse and terminal fixture replay. No generated credential or private-workstation-path matches in 60 source/documentation/fixture/configuration files |
+
+This evidence does not establish symlink creation/refusal on this Windows host, source-specific live-worker isolation, live permission/retention enforcement, external fetch/SSRF policy, a general technology/seniority classifier, public rendering/search, accounts, deployment/TLS, backup/restore, image/OS scanning or production performance. No live posting was requested or fetched. Test fixtures and process-failure injection were original/local; no fault flag or temporary smoke script was shipped.
+
+The synthetic smoke HTTP process and its assistant-owned Compose container/network/volume were removed after verification. Default/user projects were not targeted; the virtual environment and global Docker Desktop remain available. No temporary repository smoke script or generated credential was retained.
+
+
+## Feature issue brief — not created on GitHub
+
+- **Title:** Run host Django against loopback-only containerized PostgreSQL.
+- **Approved scope:** The owner selected host virtualenv plus Docker PostgreSQL. Implement the corresponding local runtime, readiness response, explicit credentials, separated database roles, dependency locks, local instructions and a real smoke run. Do not infer full schema, source, public deployment, CI or account-feature approval.
+- **Acceptance:** Locked dependencies install in the virtualenv; fresh PostgreSQL initialization creates separate roles; Django connects using the non-owner runtime identity; GET/HEAD readiness works and database failure is private/non-cacheable 503; runtime cannot perform DDL/read private migration-owned tables; missing secrets fail startup; both server and database bind locally; actual commands/results and limitations are reported.
+- **Security mapping:** SEC-001/002/003 for local boundaries, SEC-022 for secret handling, SEC-025 for dependency provenance and auditing; broader I/P/A/O gates remain unsatisfied and are not waived by local smoke evidence.
+- **Verification plan:** Real isolated Compose project plus HTTP requests and PostgreSQL role/denial checks; a focused database-failure regression test; dependency integrity/advisory checks; Markdown/link validation. No source requests, production data, global package installation, push, merge or deployment.
+- **AI disclosure:** Implemented and checked by the coordinating AI assistant; owner-approved layout is distinct from human acceptance of the finished feature. No independent review, issue number or remote issue publication is claimed.
+
+## Synthetic-ingestion feature issue brief — not created on GitHub
+
+- **Title:** Persist source-neutral postings through a protected, resumable original-fixture CLI.
+- **Approved scope:** Seven relational models and migrations; bounded network-free fixtures; separate capability credentials; stable singleton identity, replace/update/invalid-state semantics, structured Canadian geography and checkpoint recovery. No live adapter, public posting route, classifier taxonomy, scheduler, duplicate matching or deployment.
+- **Acceptance and security:** Real PostgreSQL proves replay/update/ordering/atomicity and interrupted resume; salary locations cannot cross postings; scope/permission metadata cannot be rewritten by ingestion; web cannot read private data; actual processes receive only their own database credentials. FR-02–FR-05 and relevant SEC-002/003/011–016/022 controls are exercised locally, without waiving I/P/A/O gates.
+- **Verification:** Actual migrations/CLI, process death, PostgreSQL regressions and role denials, populated-schema HTTP/outage/restart, additive retained-volume SQL and schema reverse/reapply; documented skip/limits above. No benchmark or live-source test.
+- **AI disclosure:** Schema and pipeline/test slices were authored by delegated AI coding agents; the coordinating AI integrated, reviewed and exercised them, added integrity/geographic/policy regressions and corrected the observed policy-refresh defect. No independent human acceptance, GitHub issue/PR number or assistant push/merge is claimed.
