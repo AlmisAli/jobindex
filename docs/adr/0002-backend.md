@@ -1,6 +1,6 @@
 # ADR 0002: Python and Django backend
 
-Status: accepted by the user during planning. Implementation status: local Django database-readiness runtime implemented; job features, workers, accounts and administration remain unimplemented. See [local development](../local-development.md).
+Status: accepted by the user during planning. Implementation status: local Django readiness, posting models/migrations and a separate synthetic-ingestion CLI implemented. Live adapters, search, accounts and administration remain unimplemented. See [local development](../local-development.md) and [ADR 0008](0008-synthetic-posting-ingestion.md).
 
 ## Problem
 

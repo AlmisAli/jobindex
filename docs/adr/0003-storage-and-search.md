@@ -1,6 +1,6 @@
 # ADR 0003: PostgreSQL for canonical data and initial search
 
-Status: accepted by the user during planning. Implementation status: local PostgreSQL connectivity and separate roles implemented; canonical posting persistence and full-text search remain unimplemented. See [local development](../local-development.md).
+Status: accepted by the user during planning. Implementation status: local PostgreSQL posting persistence, integrity constraints and explicit database capabilities implemented; full-text search remains unimplemented. See [local development](../local-development.md) and [ADR 0008](0008-synthetic-posting-ingestion.md).
 
 ## Problem
 
@@ -24,7 +24,7 @@ Measure real relevance, query latency and resource use against agreed workloads 
 - Canonical writes and search-document changes must be implemented and tested for consistency; co-location is not proof they happen atomically.
 - Search load shares capacity with ingestion and later account data; indexes/query plans and load need measurement.
 - Distinct least-privilege database identities remain necessary. Public search must not expose private posting evidence or personal data.
-- Local PostgreSQL 18.7 is selected in ADR 0007; the detailed posting schema, operated-environment version/build, text-search configuration, language handling, ranking weights and index-maintenance method remain open.
+- Local PostgreSQL 18.7 is selected in ADR 0007 and the synthetic relational schema is implemented in ADR 0008. Operated-environment version/build, text-search configuration, language handling, ranking weights and index maintenance remain open.
 
 ## Reconsideration trigger
 

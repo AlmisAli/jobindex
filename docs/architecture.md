@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: approved target direction, with a limited local Django/PostgreSQL runtime implemented and verified as described in [local development](local-development.md). The complete indexer and deployment do not exist. Modules/flows below remain a target design, not an accepted detailed posting schema, public search contract or hosting selection.
+Status: approved target direction, with local Django/PostgreSQL readiness and a network-free synthetic posting slice implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public search and deployment do not exist; the broader modules/flows below remain a target design.
 
 ## Approved decisions
 
@@ -13,6 +13,7 @@ Status: approved target direction, with a limited local Django/PostgreSQL runtim
 | [0005](adr/0005-canadian-eligibility.md) | Evidence-based Canadian eligibility |
 | [0006](adr/0006-posting-identity.md) | Separate grouped job identity from source-scoped posting identity; initially singleton groups |
 | [0007](adr/0007-local-development-runtime.md) | Local Django in a host virtual environment; loopback-only PostgreSQL container and separate database identities |
+| [0008](adr/0008-synthetic-posting-ingestion.md) | Relational posting facts, protected synthetic-only ingestion and per-record checkpoint recovery |
 
 ## Components and flows
 
@@ -62,18 +63,18 @@ Detailed requirements and future identity scopes are in the [security baseline](
 
 PostgreSQL is authoritative for postings and their provenance. Its initial full-text search avoids a second datastore and its asynchronous synchronization pipeline. How search documents/indexes are maintained transactionally must be settled with schema implementation and verified under updates, not assumed merely from choosing PostgreSQL.
 
-The unified representation must distinguish source identities from canonical/grouped identity, multiple source locations, source publication/update timestamps from observation timestamps, and explicit facts from derived classifications. These are semantic requirements, not final table definitions. Schema, duplicate matching, removal evidence and retention are still open.
+The implemented local schema distinguishes grouping/source identities, relational locations and compensation, source clocks versus observation clocks, and source facts versus derived classifications. The `postings` app owns this synthetic-only slice. Duplicate matching, public representative selection, live removal/retention and search-index consistency remain separate approved work.
 
 Untrusted source descriptions are data, never templates, executable markup or database query fragments. Unknown salary, location and seniority remain unknown. Canadian eligibility follows ADR 0005 in ingestion and every public read path.
 
-The owner accepted separate grouped job/source identities in [ADR 0006](adr/0006-posting-identity.md). The [data-model document](data-model.md) retains proposed detailed fields, provenance, update and synthetic-ingestion semantics for review. Those details are not an accepted complete schema, implemented worker or source approval; the identity decision does not waive the remaining design gates.
+The owner accepted separate grouped job/source identities in [ADR 0006](adr/0006-posting-identity.md), then approved implementing the source-neutral schema and synthetic vertical slice recorded in [ADR 0008](adr/0008-synthetic-posting-ingestion.md). The [data model](data-model.md) documents the executable contract and its limits. This is not live-source approval or source-scoped worker isolation.
 
 ## Deliberately open decisions
 
-- Posting/worker module structure and dependencies; operated-environment versions/builds. Local runtime versions and dependency locks are documented in ADR 0007 and the local instructions.
+- Live-adapter contracts and additional module boundaries; operated-environment versions/builds. Local versions and dependency locks are documented in ADR 0007 and the local instructions.
 - First authorized source, access method and source-specific limits.
-- Scheduling, work dispatch, concurrency coordination and retry/expiry policies.
-- Detailed posting schema, publication/ingestion database grants beyond the local roles, duplicate matching and search ranking/filter contracts.
+- Scheduling, live work dispatch and concurrency/resource/retry/expiry policies. The synthetic CLI already uses a per-scope advisory lock and resumable record checkpoints; it is not a scheduler.
+- Published-field views/grants, live-source-specific ingestion privileges, duplicate matching and search ranking/filter contracts.
 - Identity/authentication, alert provider and personal-data retention.
 - Hosting, private administrative access mechanism, CI/CD implementation, secret storage and backups.
 - Numeric latency, freshness, availability, throughput and cost budgets.

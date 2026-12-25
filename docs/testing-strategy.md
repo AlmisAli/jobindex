@@ -2,7 +2,7 @@
 
 ## Status and approved baseline
 
-This is the feature design/acceptance strategy, not blanket evidence of working safeguards. The [local runtime](local-development.md#executed-verification) now has a focused Django regression test and actual PostgreSQL/HTTP/privilege/dependency evidence. Posting, ingestion, search, deployment and performance checks below remain future requirements. Django's test runner is used locally; CI, broader test tooling, performance budgets and release thresholds remain open.
+This is the feature acceptance strategy, not blanket evidence of working safeguards. [Local verification](local-development.md#executed-verification) records real PostgreSQL regressions for synthetic persistence, geographic changes, compensation integrity, replay/order/recovery and immutable registry history, plus actual CLI/process-death/privilege/HTTP scenarios. The Windows symlink-creation case is explicitly skipped for missing host privilege. Live-source, public search, deployment and performance checks remain future requirements. Django's test runner is used locally; CI and release/performance thresholds remain open.
 
 Use the [product requirements](product-requirements.md), [architecture](architecture.md), [roadmap](roadmap.md), [architecture decision records](adr/) and [source evaluation register](source-evaluation-register.md) as the baseline. The approved design is a Python/Django modular monolith, separately running isolated ingestion workers, PostgreSQL as the authoritative store and initial full-text search engine, and Django templates with selective HTMX. Public web/API access is separated from private data, worker and administrative infrastructure. These are design requirements, not claims of deployed safeguards.
 
@@ -32,7 +32,7 @@ Fixtures should cover disagreement and incomplete evidence, not only clean examp
 
 ## Feature-to-test map
 
-The cases below specify future evidence, not tests already implemented. Exact interfaces, persistence schema, scheduling and delivery technology remain open.
+The map describes target evidence, not a claim that all cases are implemented. The synthetic subset above is exercised; live adapters, public interfaces, scheduling and delivery remain unimplemented.
 
 | Area | Meaningful unit and integration cases | Feature smoke proof |
 | --- | --- | --- |

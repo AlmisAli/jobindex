@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: initial planning baseline. The user approved the architectural choices linked below and this documentation feature. Milestone sequencing and unresolved product details remain proposals, not implementation authorization. No ingestion or public service exists yet.
+Status: product baseline with separately approved local runtime and synthetic posting persistence implemented. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization. No live ingestion, public search service or deployment exists.
 
 ## Purpose and users
 
@@ -16,7 +16,8 @@ Expansion to other countries and industries is a future capability, not part of 
 - [Django templates with selective HTMX](adr/0004-frontend.md).
 - [Explicit Canadian eligibility](adr/0005-canadian-eligibility.md).
 - [Separate job and source posting identity](adr/0006-posting-identity.md), initially singleton groups without automatic merging.
-- [Host virtualenv and local containerized PostgreSQL](adr/0007-local-development-runtime.md); implemented local readiness is a prerequisite, not completed posting ingestion.
+- [Host virtualenv and local containerized PostgreSQL](adr/0007-local-development-runtime.md).
+- [Relational posting facts and checkpointed original synthetic ingestion](adr/0008-synthetic-posting-ingestion.md); implemented locally, not a completed authorized live-source integration.
 
 ## Functional requirements
 

@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: proposed sequencing under the approved architecture. Requirements/source research and the job/source identity decision are documented; the separately approved local Django/PostgreSQL runtime is implemented and smoke-verified. The posting schema, ingestion and later milestones remain gated. Completing one feature does not authorize the next.
+Status: proposed sequencing under the approved architecture. Requirements/source research, identity decisions, the local runtime and a separately approved synthetic posting slice are implemented/documented. Live-source authorization and later milestones remain gated. Completing one feature does not authorize the next.
 
 ## Dependency map
 
@@ -36,12 +36,12 @@ Depends on M0 and a completed permission review for a specific source/employer s
 
 Features in proposed order:
 1. Evaluate candidate sources and obtain verifiable authorization/access conditions; select one.
-2. Design unified schema, source registry, eligibility representation and provenance; [ADR 0006](adr/0006-posting-identity.md) accepts the job/source identity split, while the detailed posting schema and ingestion contract in the [current design](data-model.md) remain pending.
-3. Establish minimum project/runtime foundation with secure configuration and appropriate checks. The [local host-Django/container-PostgreSQL slice](local-development.md) is implemented; posting migrations, ingestion boundaries and CI remain later scoped work.
+2. Design unified schema, source registry, eligibility and provenance. [ADR 0006](adr/0006-posting-identity.md) defines job/source identity; [ADR 0008](adr/0008-synthetic-posting-ingestion.md) and the [data-model contract](data-model.md) record the implemented synthetic-only relational schema.
+3. Establish minimum secure runtime and appropriate checks. The [host-Django/container-PostgreSQL environment](local-development.md), posting migrations, distinct fixture-ingestion credentials and PostgreSQL regressions are implemented. CI and live-source worker isolation remain unselected/unimplemented.
 4. Implement one adapter and shared validation/normalization path under outbound restrictions.
 5. Persist repeatable ingestion results and expose private operational status.
 
-A separately approved, network-free synthetic persistence slice may validate the shared representation before live access is available. It must remain isolated from public data and cannot be presented as a completed authorized-source M1 integration.
+The separately approved network-free synthetic slice now verifies persistence, replay, semantic updates, malformed input, per-record rollback and checkpoint recovery, including actual process death. Synthetic records remain private and cannot complete the authorized-source M1 integration; no adapter or outbound policy is implemented.
 
 Acceptance: a permitted ingestion run reaches PostgreSQL; rerunning the same data is stable; malformed/untrusted data and source failure scenarios are exercised. Required attribution and time evidence retained. No public exposure yet. Source/crawler security requirements pass before live requests.
 

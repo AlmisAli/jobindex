@@ -1,6 +1,6 @@
 # ADR 0005: Explicit Canadian job eligibility
 
-Status: accepted by the user during planning. Implementation status: not implemented.
+Status: accepted by the user during planning. Implementation status: structured geographic evidence is evaluated and persisted by the local synthetic slice in [ADR 0008](0008-synthetic-posting-ingestion.md). General source-text parsing, technology classification and consistent public search/detail/API exclusion remain unimplemented.
 
 ## Problem
 

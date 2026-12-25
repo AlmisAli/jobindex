@@ -2,9 +2,9 @@
 
 ## Status, scope and security objectives
 
-This is the target-system threat model, not a deployed-system assessment or source approval. The [local runtime](local-development.md#executed-verification) has scoped readiness, role-denial and Python-dependency evidence; broader mitigations below remain requirements unless independently evidenced. No penetration test, full infrastructure vulnerability assessment or restore exercise is claimed.
+This is the target-system threat model, not a deployed-system assessment or source approval. [Local verification](local-development.md#executed-verification) covers readiness, actual role denials, bounded original-fixture ingestion and interruption recovery, plus earlier Python-dependency evidence. Broader mitigations remain requirements unless independently evidenced. No penetration test, full infrastructure assessment or restore exercise is claimed.
 
-Approved architecture: a Python/Django modular monolith serving templates and selective HTMX, PostgreSQL as authoritative storage and initial full-text search, and separately running isolated ingestion workers. The local-only implementation currently exposes loopback readiness and PostgreSQL, not public search or workers. Accounts, saves/searches and alerts remain target scope. Hosting, account identity, detailed posting schema, public API, source integrations and scheduling are open; [ADR 0007](adr/0007-local-development-runtime.md) records the local runtime/tooling boundary.
+Approved architecture: Django modular monolith, PostgreSQL authoritative storage/initial full-text search, templates/selective HTMX and separately running isolated ingestion workers. The local implementation exposes loopback readiness/PostgreSQL and a separate fixture CLI, not public search or a live worker. Its ingestion role covers the whole disposable synthetic dataset, not isolated source rows. Accounts, hosting, live integrations, public contracts and scheduling remain open; ADRs [0007](adr/0007-local-development-runtime.md) and [0008](adr/0008-synthetic-posting-ingestion.md) record the implemented boundary.
 
 Security objectives are to:
 

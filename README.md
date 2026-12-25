@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: runnable local Django/PostgreSQL readiness, with documented requirements and source research.** The host virtual environment and loopback-only Docker database are implemented and smoke-verified. Posting models, ingestion, search, accounts and deployment are not implemented. No job source is approved or enabled.
+**Status: local PostgreSQL posting persistence and network-free synthetic ingestion are implemented and verified.** Django models, migrations, original fixtures and a checkpointed ingestion CLI run with separate database capabilities. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
 
 ## Product direction
 
@@ -20,7 +20,7 @@ Canadian eligibility requires an explicit Canadian location or remote eligibilit
 - Separate grouped `Job` identity from source-scoped `SourcePosting` facts and provenance; initially one job per source posting, without automatic merging.
 - Local development: host Python virtual environment and containerized PostgreSQL; no application image selected.
 
-The local runtime implements a limited subset of these choices, not the complete target architecture or production safeguards. Scheduling, source integrations, account identity, detailed posting schema, hosting and numerical service targets remain open.
+This implements a limited local subset, not the complete architecture or production safeguards. Live-source permissions and worker isolation, technology/seniority classification, publication/search contracts, scheduling, accounts, hosting and numerical service targets remain open.
 
 ## Documentation
 
@@ -30,7 +30,7 @@ The local runtime implements a limited subset of these choices, not the complete
 | [Roadmap](docs/roadmap.md) | Feature dependencies, milestones and review gates |
 | [Architecture](docs/architecture.md) | Components, flows, private boundaries and open decisions |
 | [Local development](docs/local-development.md) | Executable Windows setup, credentials, database roles, readiness endpoint, dependency maintenance and actual verification evidence |
-| [Posting data-model design](docs/data-model.md) | Accepted job/source identity split; proposed detailed fields, update semantics and synthetic-ingestion path; observed runtime prerequisites |
+| [Posting data-model contract](docs/data-model.md) | Implemented relational facts, identity/update/recovery semantics, fixture contract and remaining live/public gates |
 | [Architecture decisions](docs/adr/0001-architecture.md) | Approved ADRs; each links to the next |
 | [Security requirements](docs/security-requirements.md) | Required controls and phased verification |
 | [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats and residual risks |
@@ -40,7 +40,7 @@ The local runtime implements a limited subset of these choices, not the complete
 | [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
-Start with [local development instructions](docs/local-development.md) to run `GET /health/ready/` against PostgreSQL. The posting schema and synthetic-ingestion path remain proposals, not implemented features. Public search/API contracts and deployment require their own approved designs.
+Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path). Synthetic data has no public posting route; public search/API contracts and deployment need separate approved designs.
 
 ## Development and review
 
@@ -50,6 +50,6 @@ The repository is intended to be public. Do not add secrets, personal informatio
 
 ## AI assistance
 
-Documentation, source research, the schema proposal and the local runtime were prepared with an AI coding assistant. Earlier features included delegated drafting/read-only research; the coordinating assistant implemented and exercised this runtime directly. AI review and passing checks are not human feature acceptance or source authorization. The user retains final authority over architecture, features and deployment, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
+Documentation, research and implementation were prepared with an AI coding assistant. Delegated coding agents authored the schema and ingestion/test slices; the coordinating assistant integrated them and exercised actual PostgreSQL, CLI, process-interruption, privilege and HTTP scenarios. AI review and passing checks are not human feature acceptance or source authorization. The owner retains final authority, with standing authorization for verified local commits. Review status belongs in the associated feature/PR.
 
 The local instructions identify the exercised controls and their limits. No live-source authorization, full security assessment, production-readiness claim or indexer performance benchmark is implied.

@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The foundation, source evaluation and identity design were prepared on documentation feature branches. The accepted host Django/containerized PostgreSQL layout is implemented on `feat/local-runtime`; [local development](local-development.md) records actual readiness, role-boundary and dependency evidence. No active branch protection, CI, deployment or approved source integration is claimed. The [initial evaluation](sources/initial-api-evaluation.md) is not ingestion permission; the [posting data model](data-model.md) still needs detailed schema/ingestion approval.
+The documentation foundation and local runtime precede `feat/synthetic-ingestion`, which implements the approved relational posting model and fixture-only command. [Local development](local-development.md) records actual PostgreSQL/CLI/recovery/privilege/HTTP evidence; the [data model](data-model.md) defines the implemented contract. The owner reported pushing the earlier local commits; that does not authorize an assistant push of this new feature. No branch protection, CI, deployment or approved live integration is claimed.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 

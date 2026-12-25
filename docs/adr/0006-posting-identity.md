@@ -1,6 +1,6 @@
 # ADR 0006: Separate job identity from source posting identity
 
-Status: accepted by the owner after the explicit identity-model choice. Implementation status: not implemented. Acceptance covers the identity split below, not every field or policy in the broader data-model proposal.
+Status: accepted by the owner after the explicit identity-model choice. Implementation status: singleton job/source persistence and stable scoped updates implemented and PostgreSQL-verified under [ADR 0008](0008-synthetic-posting-ingestion.md). This identity decision alone did not approve every field or live/public policy.
 
 ## Problem
 
@@ -26,10 +26,10 @@ Do not copy a supposedly authoritative title, description, location or salary on
 - Initial singleton groups add a table/relation before multi-source grouping is implemented; this is the accepted cost.
 - Geographic eligibility remains separate from sponsorship/work authorization, and contradictory source evidence must not be lost through grouping.
 - Detailed fields, constraints, ID-generation types, transaction/replay recovery, retention, source permissions, public representation and runtime provisioning remain subject to their existing design gates.
-- This decision authorizes neither a live adapter nor public exposure, and does not claim that models, migrations or a database exist.
+- Identity approval alone authorizes neither a live adapter nor public exposure. Later implementation evidence and limits belong to ADR 0008 and the local instructions.
 
 ## Verification obligations
 
-When implementation is approved, demonstrate that repeated observations preserve both identities; different tenant scopes with the same external ID remain distinct; identical titles do not merge; and source updates preserve independent provenance. Verify actual transactional persistence, not a mocked database echo. See the proposed [data model and acceptance examples](../data-model.md).
+PostgreSQL tests and actual commands now demonstrate stable identities across replay/updates, distinct tenant scopes with the same external ID, no merging of identical titles, and transactional provenance preservation. See the [data model and acceptance boundaries](../data-model.md) and [executed verification](../local-development.md#executed-verification). Live-source identity/reuse contracts and future grouping remain separate work.
 
 Previous: [ADR 0005](0005-canadian-eligibility.md). Next: [ADR 0007](0007-local-development-runtime.md). Return to [architecture](../architecture.md).

@@ -2,9 +2,9 @@
 
 ## Status and scope
 
-This is the security requirements baseline, not a blanket assessment of working safeguards. The [local runtime](local-development.md#executed-verification) records exercised loopback/readiness, database-role and dependency checks only. No deployed safeguard, approved source integration or production readiness is asserted. `MUST` and `SHOULD` express required behavior; unexercised controls below remain acceptance obligations.
+This is the security requirements baseline, not a blanket assessment of working safeguards. [Local verification](local-development.md#executed-verification) records exercised loopback/readiness, database-role, synthetic-ingestion/recovery and earlier dependency checks. Synthetic validation and whole-dataset role boundaries do not establish live fetch-policy, source-specific isolation, public security or production readiness. `MUST` and `SHOULD` express required behavior; unexercised controls remain acceptance obligations.
 
-The approved direction is a Python/Django modular monolith, independently running isolated ingestion workers, PostgreSQL as the authoritative store and initial full-text search engine, and Django templates with selective HTMX. Public web/API access is separated from private databases, workers, administration, and any future queue or search service. This baseline does not select hosting, authentication provider, scheduler, queue, network enforcement product, schema, API contract, or numeric operating limits.
+The approved direction is a Django modular monolith, independently running isolated ingestion workers, PostgreSQL authoritative storage/initial full-text search, and templates/selective HTMX. Local relational posting storage and a sequential fixture CLI are implemented under [ADR 0008](adr/0008-synthetic-posting-ingestion.md). Hosting, authentication, scheduling, network enforcement, live/public contracts and operated-workload budgets remain undecided; fixture bounds are not live-source quotas.
 
 Related documents: [architecture](architecture.md), [product requirements](product-requirements.md), [roadmap](roadmap.md), [threat model](threat-model.md), and [access control matrix](access-control-matrix.md). The matrix defines intended permissions; the threat model explains the threats behind these requirements.
 

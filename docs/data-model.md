@@ -2,9 +2,9 @@
 
 ## Status and scope
 
-Status: **identity split accepted; detailed posting schema and synthetic-ingestion feature still proposed**. The owner approved separate `Job` and `SourcePosting` identities in [ADR 0006](adr/0006-posting-identity.md), then the host Django/containerized PostgreSQL runtime in [ADR 0007](adr/0007-local-development-runtime.md). Local database readiness is implemented; posting models, migrations, ingestion commands, fixture files and live adapters are not. This design was prepared 2026-12-24. Runtime approval does not approve every proposed posting field or ingestion policy.
+Status: **source-neutral relational schema and network-free synthetic ingestion implemented and PostgreSQL-verified**. The owner accepted the identity split in [ADR 0006](adr/0006-posting-identity.md), the local runtime in [ADR 0007](adr/0007-local-development-runtime.md), then approved implementing this synthetic vertical slice in [ADR 0008](adr/0008-synthetic-posting-ingestion.md). Live adapters, public search/publication, general text classification, scheduling and deployment remain unimplemented.
 
-Design one shared representation and a network-free path for demonstrating it with original synthetic records. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). This design does not select Lever or any other provider, change the approved product scope, or satisfy the authorized-source acceptance gate for M1.
+This contract describes one shared representation and its original-fixture-only demonstration. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). It does not select Lever or another provider, reduce the target product scope, or complete the authorized-source M1 acceptance gate.
 
 Baseline: [requirements](product-requirements.md), [architecture](architecture.md), [eligibility ADR](adr/0005-canadian-eligibility.md), [security requirements](security-requirements.md), [access matrix](access-control-matrix.md) and [testing strategy](testing-strategy.md). The approved PostgreSQL/Django direction remains unchanged.
 
@@ -17,11 +17,11 @@ Baseline: [requirements](product-requirements.md), [architecture](architecture.m
 | Separate job identity and source postings, accepted | Preserves conflicting evidence and attribution; source refreshes do not redefine grouped identity; supports future deduplication and saved-job references without replacing source keys | One extra table and foreign key; future grouping and public representative selection still require their own approved policies |
 | Source postings only until M2 | Smallest first persistence model; no grouping relation yet | Canonical identity must be introduced later, with a migration and revised references; does not by itself address cross-source grouping |
 
-The first synthetic slice would create one job for each new source posting. It would **not** match jobs by title, employer, URL, description or similarity. A future approved duplicate policy may regroup postings; no matching algorithm, employer entity-resolution system, merge history or automatic field fusion is selected here. Similar titles are not evidence of identity.
+The synthetic importer creates one job per new source posting. It does **not** match by title, employer, URL, description or similarity. Future duplicate matching, regrouping and representative selection require their own approved policies; similar titles are not evidence of identity.
 
-The owner selected the split; [ADR 0006](adr/0006-posting-identity.md) is the accepted identity decision. The remaining sections are a concrete proposed contract for that model, not evidence that every field, policy or executable feature has been accepted.
+The accepted identity decision remains ADR 0006. The implemented local fields, transactions and limits below are recorded separately in ADR 0008; live/public requirements are explicitly identified as future gates.
 
-## Proposed relationships
+## Implemented relationships
 
 - One `SourceScope` has many reviewed `SourceAuthorization` revisions and many `IngestionRun` records.
 - One `SourceScope` has many `SourcePosting` records. A posting belongs to exactly one `Job`.
@@ -29,11 +29,11 @@ The owner selected the split; [ADR 0006](adr/0006-posting-identity.md) is the ac
 - One `SourcePosting` has zero or more `PostingLocation` and `PostingCompensation` records.
 - Runs record which authorization revision, normalizer version and classification policy were used. Each accepted posting identifies its latest valid run.
 
-Names below describe proposed domain entities, not a committed Python package structure or public API.
+These seven entities are implemented in [`postings/models.py`](../postings/models.py), with generated schema and explicit PostgreSQL guard migrations in [`postings/migrations`](../postings/migrations/). No public API is defined by their Python field names.
 
 ### Source scope and authorization
 
-| Entity | Proposed minimum data | Constraints and ownership |
+| Entity | Persisted data | Constraints and ownership |
 | --- | --- | --- |
 | `SourceScope` | Internal ID; stable scope key; kind `synthetic` or `live`; provider; employer/tenant/feed identity; region where relevant; private operational enabled/paused state | Unique scope key. A platform name or domain is not a sufficient scope. A global tenant and an EU tenant must not collide. Changing a fetch URL does not automatically create a new identity or grant access. Registry changes require private authorization; workers cannot approve their own scope. |
 | `SourceAuthorization` | Scope; revision; review status; decision/evidence references; reviewed resource and method; permitted actions/fields; attribution/link requirements; retention/removal policy references; review validity conditions; approving role and decision time | A private, immutable reviewed revision with later suspension/revocation recorded explicitly. No tokens, private correspondence or secret-bearing URLs. An approval revision is not effective merely because it exists: current suspension, expiry and withdrawal also govern. No default quotas or retention durations. |
@@ -44,7 +44,7 @@ A synthetic scope is explicitly local test data, **not a fabricated approved sou
 
 ### Job and source posting
 
-| Entity | Proposed minimum data | Constraints |
+| Entity | Persisted data | Constraints |
 | --- | --- | --- |
 | `Job` | Internal grouping ID; creation time | No synthesized employer/title/description/salary. IDs are not source IDs or application URLs. No personal data or saved-job tables in this slice. |
 | `SourcePosting` identity | Internal ID; scope ID; opaque external ID; job ID | Unique `(scope_id, external_id)`. An external ID is preserved as an opaque source value, not case-folded or parsed as a number without an approved source contract. No URL-as-identity fallback. |
@@ -58,7 +58,7 @@ Store source HTML only if separately approved; initially prefer plain text. HTML
 
 ### Locations and compensation
 
-| Entity | Proposed data | Meaning and invariants |
+| Entity | Persisted data | Meaning and invariants |
 | --- | --- | --- |
 | `PostingLocation` | Posting ID; source location key or stable normalized ordinal; original location text; nullable city/region/country code; work model `onsite`, `hybrid`, `remote` or `unknown`; geographic restriction evidence | Preserve multiple locations rather than a comma-joined authoritative city. Source-stated location facts remain distinguishable from derived country/work-model values. No geocoding service, coordinates or automatic country inference is selected. |
 | `PostingCompensation` | Posting ID; source scope text; nullable location relation; scope kind `posting`, `location` or `unknown`; nullable lower/upper numeric amounts; currency; period; explicit/predicted basis; source evidence | Multiple ranges may coexist. Use decimal amounts, not floating point. At least one bound is required; supplied amounts are nonnegative and a supplied lower bound cannot exceed a supplied upper bound. No conversion, annualization, fabricated currency or averaging. |
@@ -69,9 +69,9 @@ A multi-location posting may contain both Toronto and New York. Preserve both; o
 
 ### Ingestion run and diagnostics
 
-`IngestionRun` records scope, a coordinator-issued run key, dataset kind, normalizer/policy versions, reviewed authorization revision for live work, start/finish times, outcome, coverage and bounded counts of accepted/changed/rejected records. `(scope_id, run_key)` is unique.
+`IngestionRun` records scope (and therefore dataset kind), coordinator-issued run key, input digest, normalizer/policy versions, nullable authorization revision, observation/start/finish times, outcome, coverage, committed `next_index`, and accepted/created/changed/rejected/stale counts. `(scope_id, run_key)` is unique. Synthetic runs have no authorization approval.
 
-Outcome is `running`, `succeeded`, `partial`, `failed` or `cancelled`. Coverage is `complete`, `partial` or `unknown` under the source/fixture contract, not a claim of complete Canadian market coverage. A run with a rejected record or an unvalidated page cannot claim complete effective coverage. A completed HTTP response is not sufficient evidence of a complete feed.
+Outcome is `running`, `succeeded`, `partial`, `failed` or `cancelled`. Coverage starts from the fixture declaration `complete`, `partial` or `unknown`; rejected records force partial coverage. Incomplete declared coverage produces a partial outcome. A running/failed run is not completed coverage regardless of that field's value: inspect outcome, checkpoint and counts together. No coverage value authorizes absence-based closure or claims complete Canadian market coverage.
 
 Retain bounded error codes and counts, not raw payloads, authorization headers, full query strings or source descriptions in diagnostics. If an invalid record has a safely validated scoped identity, its existing posting can be marked invalid without overwriting the last valid facts. If identity itself is invalid, no posting may be guessed from title or URL. Quarantine does not imply a permanent payload archive; raw/quarantined content storage is off by default and needs explicit permission, purpose and retention approval.
 
@@ -81,9 +81,9 @@ Retain bounded error codes and counts, not raw payloads, authorization headers, 
 
 1. Resolve a preconfigured source scope; do not accept scope/authorization changes from source content. The coordinator supplies observation time, run key and ordering metadata. Untrusted source timestamps never determine write precedence.
 2. A new valid `(scope_id, external_id)` creates one source posting and one singleton job atomically. A retry cannot create a second pair. Database uniqueness and transaction behavior must enforce this, not a pre-insert lookup alone.
-3. Replaying the same run key is a replay, not a new observation. It must not advance freshness, change counters twice or duplicate rows. A terminal run key cannot be reused with different input. Interrupted-run recovery must be reviewed before executable ingestion; merely skipping an unfinished run would lose work.
-4. A new run observing the same valid facts advances last valid observation time without advancing content revision or last content-change time. Source publication/update times remain separate. First valid observation time does not reset on updates or reopening.
-5. An older or replayed observation must not overwrite newer facts, validation flags, classifications or lifecycle state. The synthetic demonstration is sequential; it does not claim to solve overlapping live runs. A source-aware ordering/locking and interruption policy is required before concurrent ingestion.
+3. A run key identifies exact input bytes and its saved observation/normalizer/policy metadata. Matching terminal replay does not change stored facts, freshness or counters; incompatible reuse is refused. A failed or running run resumes its committed `next_index` with the same bytes; omitted observation time reuses the saved time.
+4. A new unchanged valid observation advances last-valid time/run without advancing content revision or last-change time. Source clocks update independently. First observation and job identity never reset. An older stored classification policy is reevaluated on a new accepted observation without claiming changed source content.
+5. `(observed_at, run_id)` orders applied observations, including invalid complete updates. Older input cannot overwrite newer facts, validation, classifications or state; it increments stale rather than refreshing. A per-scope session advisory lock refuses competing sessions without retries. This sequential fixture coordination is not a live scheduling/concurrency design.
 6. An ID reused for a different requisition or a repost cannot be inferred from a similar title or source timestamp. Verify provider ID stability/reuse and select a source-specific policy before live ingestion. No historical identity guarantee survives a required complete purge unless separately permitted metadata is retained.
 
 ### Complete versus incomplete records
@@ -105,9 +105,9 @@ Content revision starts at one. Increment it only when normalized source content
 
 ## Eligibility and publication boundary
 
-Represent geography separately from authorization and sponsorship. Apply ADR 0005: Canadian on-site/hybrid opportunity, explicit Canada-remote eligibility or unqualified worldwide remote eligibility can qualify; narrower contradictory restrictions cannot be discarded. Insufficient/conflicting evidence is unknown and withheld. Preserve the actual source statements and evaluation basis; this proposal does not select a general language classifier or settle evidence precedence beyond that ADR.
+Geography is separate from authorization/sponsorship. A source-stated Canadian location qualifies unless a global country restriction contradicts it; contradiction is unknown. Explicit Canada-remote or worldwide eligibility needs an explicit remote work model. A narrower allowed-country list excluding Canada overrides generic worldwide eligibility; consistent exclusions are ineligible. Vague location text, missing geography and a foreign location without a complete restriction remain unknown. The policy does not geocode, infer countries from city names or interpret free text.
 
-Technology-role classification, detailed seniority mapping and source-specific text interpretation remain separate product decisions. The synthetic fixture may exercise independently supplied expected labels for the already approved geographic examples; expected labels are not a production classifier or an approved technology taxonomy.
+Technology inclusion and normalized seniority stay unknown. Preserve `source_seniority_text` and original geography/authorization statements. Expected geographic labels live in tests, not in source-supplied classification/publication fields; such input keys are refused.
 
 Before a future public surface, one shared publication predicate must require all of:
 
@@ -119,65 +119,55 @@ Before a future public surface, one shared publication predicate must require al
 
 No `is_published` flag supplied by an adapter can bypass this predicate. Do not publish a union of one source's salary, another source's location and a third source's application link without an approved provenance policy. The initial singleton model avoids selecting among multiple sources; it does not solve that later policy. Source suspension must affect existing searchable data as well as future requests. Search implementation must keep visibility consistent transactionally; index mechanics and public grants remain undecided.
 
-## Proposed synthetic-ingestion path
+## Implemented synthetic-ingestion path
 
-After schema and executable-feature approval, demonstrate this path in a disposable local database:
+After the [local setup and capability launcher](local-development.md#initialize-schema-and-synthetic-scope), bootstrap the fixed enabled scope `synthetic:canada-tech:v1` using the protected migration identity. It has provider `original-fixture`, tenant `local-demo`, kind `synthetic` and no permission approval. Matching bootstrap is reusable; paused/mismatched scopes are refused without repair. Scope kind/key/provider/tenant/region cannot be rewritten into another identity.
 
-1. Load a small, versioned **original synthetic fixture** from the repository, not from a user URL, downloaded dataset or live API. Use reserved `.invalid` navigation URLs and invented employer/job names without real contact details.
-2. Resolve a synthetic-only scope and declared complete-record contract. No HTTP client, provider credential, DNS lookup or source discovery is needed. Test that application-link values never trigger retrieval.
-3. Validate bounded fields, normalize source facts and evaluate the approved geographic cases. Keep technology classification unknown until its own rule is approved; do not make demo data public by inventing a classifier.
-4. Apply shared transactional persistence and run accounting. Inspect the stored rows and a minimized private command result, including identity, last valid observation, content revision, source state and geographic decision.
-5. Repeat unchanged input, change a field, introduce a malformed record, change geographic restrictions, provide explicit closure, and omit a record from an incomplete run. Verify the expected state transitions below.
-6. Destroy only the disposable dataset created for this demonstration. No production cleanup commands, outbound request, public server or deployment is part of this path.
+### Original executable fixtures
 
-The [local runtime](local-development.md) now supplies a host virtual environment, locked dependencies and containerized PostgreSQL. Posting-ingestion command/interface, field/resource bounds, retention, transaction/replay recovery and executable acceptance still need the separate schema/ingestion design. Local database readiness does not satisfy the ingestion security gates or authorize a live adapter.
+| File | Deliberate behavior |
+| --- | --- |
+| [`original-baseline.json`](../postings/fixtures/synthetic/original-baseline.json) | Three fictional valid postings: Canadian/foreign locations, location-linked explicit/predicted compensation, Canada-remote and unknown remote geography |
+| [`original-replacement.json`](../postings/fixtures/synthetic/original-replacement.json) | One complete replacement, declared partial coverage; changes facts and removes optional facts/children |
+| [`original-invalid.json`](../postings/fixtures/synthetic/original-invalid.json) | Three rejections: known invalid complete update, summary non-overwrite and unsafe destination; no invented new posting |
 
-### Accepted local runtime
+All content is original and fictional, without real contacts or downloaded job data. Synthetic HTTPS navigation hosts end in `.invalid`. The command never fetches them, resolves source hosts or accepts a URL/path as a fixture argument.
 
-The owner selected host Django in a virtual environment with PostgreSQL in Docker, rather than an application container. Docker Desktop was started and the real database/readiness/privilege scenarios were exercised. [ADR 0007](adr/0007-local-development-runtime.md) records the decision; [local development](local-development.md) records exact setup, credential separation, versions, evidence and limitations, including the installed interpreter's older micro release.
+In the PowerShell session containing `Invoke-JobindexCapability`, run:
 
-This completes the local runtime prerequisite, not the posting schema or synthetic-ingestion path below. Source rights, classification and public publication remain unchanged.
-
-### Illustrative synthetic record
-
-This is a proposed normalized record example, not an existing executable fixture or a wire/API contract. Run metadata comes from the local coordinator, separately from the record. Expected decisions are independently declared acceptance labels, not adapter-supplied publication authority.
-
-```json
-{
-  "scope_key": "synthetic:canada-tech:v1",
-  "external_id": "role-001",
-  "employer_name": "Example Maple Systems",
-  "title": "Software Developer",
-  "description_text": "Build tools for an invented Canadian team.",
-  "content_kind": "full_description",
-  "application_url": "https://careers.example.invalid/roles/role-001",
-  "application_link_kind": "employer",
-  "source_state": "open",
-  "locations": [
-    {
-      "original_text": "Toronto, Ontario, Canada — hybrid",
-      "city": "Toronto",
-      "region": "Ontario",
-      "country_code": "CA",
-      "work_model": "hybrid"
-    }
-  ],
-  "compensation": [],
-  "work_authorization_text": null,
-  "sponsorship_text": null,
-  "source_published_at": null,
-  "source_updated_at": null,
-  "expected": {
-    "geographic_eligibility": "eligible",
-    "technology_inclusion": "unknown",
-    "publicly_publishable": false
-  }
-}
+```powershell
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-baseline.json", "--run-key", "demo-baseline")
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-baseline.json", "--run-key", "demo-baseline")
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-baseline.json", "--run-key", "demo-refresh")
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-replacement.json", "--run-key", "demo-replacement")
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-invalid.json", "--run-key", "demo-invalid")
 ```
 
-### Behavioral acceptance examples for later implementation
+On a fresh dataset, the first command creates three postings/jobs; its exact replay returns the same run/counts. A new unchanged observation creates none and changes no content revision. Replacement reports one change and a partial outcome; invalid input reports three rejections and preserves last-valid facts. Summary JSON contains run ID/outcome/coverage/checkpoint/counts, never posting bodies. Record rejection is a completed partial run, not a command-level exception. Reuse a run key only for its identical snapshot; use a new key for a new observation. Optional `--observed-at` must be timezone-aware ISO8601 and comes from the coordinator, not record content.
 
-These are required future scenarios, **not executed ingestion results**. Use controlled coordinator times T1 < T2 < T3 and independent fixture labels; all records remain synthetic and nonpublic.
+The fixtures-only `.gitattributes` rule pins JSON line endings to LF even when Windows Git enables automatic CRLF conversion. Checkout must not silently change the bytes identifying an existing run. Actual file edits still require the same exact-byte replay check; the importer does not normalize away a mismatch.
+
+### Input and resource contract
+
+The UTF-8 JSON envelope has exactly `schema_version: 1`, `coverage` and `records`. Limits: 256 KiB bytes, 100 records, nesting depth 8, and 20 locations/20 compensation rows per record. Duplicate JSON keys, nonfinite numbers, invalid UTF-8, unknown keys and unsupported schema versions are rejected. Fixture arguments must be lowercase basename slugs ending in `.json` under the fixed repository fixture directory; paths, URLs, streams, symlinks and nonregular files are refused. Reads are bounded even if a file grows.
+
+Each record declares `record_kind: complete` and supplies nonblank opaque `external_id`, employer, title, description, content kind, application URL and application-link kind. Required wire names and optional source facts are shown in the executable fixtures. Missing optional facts replace old values with null/empty/unknown; summary records cannot overwrite facts or validation. Input may not supply source scope, observation time, derived labels or publication authority.
+
+Bounds: external ID 200 characters, employer 240, title 300, description 20,000, original location 2,000, auxiliary text 4,000 and navigation URL 2,048. Location keys are unique within a posting. Country/currency codes are source-stated ASCII letters, uppercased without country inference. Source timestamps require a timezone. URLs require HTTPS, a valid `.invalid` host and no credentials, whitespace/control characters or backslashes; they are stored navigation values only.
+
+Salary amounts are finite, nonnegative exact decimal values fitting `Decimal(14,2)`, with at least one bound and ordered endpoints. Excess precision, including extra fractional zeroes, is rejected rather than rounded. No currency conversion/annualization occurs. A location salary must reference that record's location; the database additionally enforces same-posting ownership. Missing currency/period remains unknown; predicted values remain labeled.
+
+### Transactions and interruption recovery
+
+The shared internal service is `postings.ingestion.ingest_fixture(scope_key, run_key, payload: bytes, observed_at=None) -> IngestionRun`; it is not an HTTP endpoint. It requires PostgreSQL, an enabled synthetic scope and actual `jobindex_ingest`, or `jobindex_migrator` only on the explicitly disposable `jobindex_test` database. Every live scope is refused even if an approval row exists.
+
+Acquire a per-scope session advisory lock without retries; check pause state after acquisition and at each record boundary. Within each record transaction, write the job/posting, replacement children and run checkpoint/counters together. A failure rolls back that record, preserves earlier commits and records only a bounded interrupted diagnostic if the connection still works. Process death may leave outcome running; matching input resumes the last committed index. Always release the session lock, or close the connection if unlock fails.
+
+No payload archive, automatic retry, scheduler, fault-injection CLI flag, absence expiry, duplicate matching, source adapter or public publication predicate is added. The runtime has no private-posting grants or job routes instead of a fake `publishable=False` implementation. Destroy only an owned disposable demonstration dataset, never an unrelated volume.
+
+### Behavioral acceptance examples and coverage boundaries
+
+PostgreSQL regressions and actual CLI/process-death scenarios exercise the synthetic invariants below. Live revocation/removal, external content handling and public search/detail/API enforcement remain future gates, not executed outcomes. Use controlled T1 < T2 < T3; synthetic rows stay nonpublic.
 
 | ID | Scenario | Required observable state |
 | --- | --- | --- |
@@ -198,11 +188,11 @@ These are required future scenarios, **not executed ingestion results**. Use con
 
 ## Retention, deletion and access
 
-This proposal adds no default raw-body archive, posting-version history or indefinite quarantine. Current facts, evidence excerpts, authorization metadata, run diagnostics and backups each need approved retention/removal rules before persistence in their relevant environment. Synthetic fixtures are original repository examples; their disposable execution output is not a real-source retention precedent.
+This implementation adds no raw-body archive, posting-version history or indefinite quarantine. Current facts, evidence, authorization metadata, run diagnostics and backups need approved retention/removal rules before any live or operated persistence. Original repository fixtures and their disposable output are not a real-source retention precedent.
 
 A required purge must remove the affected source contribution, its child rows, any copied public representation/index/cache/export, and other material required by the approved removal policy. Do not delete another source's independently permitted contribution merely because it shares a job. Nor may grouping preserve withdrawn source facts by copying them to the job. With no personal features or other references in the first slice, an empty unreferenced job can be removed; future saved-job/deletion behavior needs its own approved policy. Backups and minimized audit evidence require their own treatment, not a promise of instantaneous physical deletion everywhere.
 
-Workers may mutate only scoped ingestion/job data, not authorization decisions, database grants or future accounts/saves/alerts. Public runtime access must exclude authorization evidence, raw/private facts and diagnostics, even where rows share a database. Migration authority remains separate. These are requirements, not configured PostgreSQL roles or tested isolation.
+The configured ingestion identity reads registry/authorization metadata and mutates only the five local ingestion-data tables; it cannot approve/enable a scope or alter schema/grants. Web reads migration metadata only, not private facts or diagnostics. This is whole-disposable-dataset capability separation, not live source-row/RLS isolation or a tested personal-data boundary; no account/saved/alert tables exist.
 
 ## Traceability and implementation gates
 
@@ -214,11 +204,11 @@ Workers may mutate only scoped ingestion/job data, not authorization decisions, 
 | FR-05; SEC-016 | Composite uniqueness, per-record transaction, replay/ordering contract, honest partial runs | Actual repeated/changed/failed synthetic persistence; interruption proof, not mocked database echoes |
 | FR-07, FR-08, FR-09, FR-11, FR-17 | Stable grouping anchor and lifecycle/publication requirements only | Later approved expiry, duplicate policy and search/UI/API evidence; not delivered by this design or synthetic persistence |
 
-Before executable posting ingestion: owner schema/feature approval; bounded validation limits; disposable dataset safeguards and retention; replay/recovery and transaction design; an actual PostgreSQL ingestion smoke plan. The local runtime is available but proves none of those ingestion behaviors. Before live work additionally: scoped source rights, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention and applicable ingestion security gates. Before public work additionally: technology classification, freshness/group representative rules, public data contract, search consistency, grants and public-surface security gates.
+The owner approved executable synthetic ingestion; bounded validation, relational/transaction safeguards, replay/recovery and actual PostgreSQL/CLI verification are implemented as recorded in [local evidence](local-development.md#executed-verification). Before live work still require scoped rights, reviewed grants/network isolation, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention and ingestion gates. Before public work additionally require technology classification, freshness/group representative rules, approved fields/search consistency/grants and public-surface gates.
 
-No live source permission, approved technology taxonomy, deduplication policy, scheduler, deployment, search ranking or public contract is inferred from this proposal.
+No live permission, technology taxonomy, deduplication policy, scheduler, deployment, search ranking or public contract is inferred from synthetic persistence.
 
-## Feature issue brief — not created on GitHub
+## Historical design issue brief — not created on GitHub
 
 - **Title:** Propose source-neutral posting identity and a synthetic-ingestion contract.
 - **Outcome:** A reviewable schema proposal and future behavioral acceptance cases, sufficient to choose the identity model before implementation.
@@ -227,4 +217,4 @@ No live source permission, approved technology taxonomy, deduplication policy, s
 - **Non-goals:** Implementing models, migrations, fixtures, commands, adapters, search, accounts, scheduling, concurrency coordination, CI, infrastructure or source permissions; narrowing the required final product.
 - **Acceptance:** Proposal separates accepted requirements from new choices; compares identity alternatives; covers DM-01–DM-14; maintains source rights and safety gates; documentation renders and local links resolve; no runtime or executed-scenario claim.
 - **Verification:** Render Markdown and check local links/fragments, parse the illustrative JSON, check synthetic URL/identity/unknown-value consistency, and review the proposal against linked requirements. No ingestion/application/security tests or performance measurements are implied.
-- **Review and AI disclosure:** Drafted and reviewed by the coordinating AI assistant against existing repository documents. The owner accepted the separate job/source identity model (ADR 0006) and local runtime layout (ADR 0007). Detailed posting schema and synthetic-ingestion approval remain pending. The separate local-runtime feature has its own implementation evidence; no implemented posting behavior, independent review, issue number or remote publication is claimed here.
+- **Review and AI disclosure:** The original proposal was drafted/reviewed by the coordinating AI assistant. The owner subsequently approved identity, runtime and executable synthetic ingestion in ADRs 0006–0008. This historical brief describes the documentation feature, not current implementation limits; current code/verification and AI disclosure are in ADR 0008 and the local instructions. No independent human review, issue number or assistant remote publication is claimed.

@@ -1,6 +1,6 @@
 # ADR 0001: Modular monolith with isolated ingestion workers
 
-Status: accepted by the user during planning. Implementation status: not implemented. Approval covers architectural direction, not automatic implementation or deployment.
+Status: accepted by the user during planning. Implementation status: local Django web and separate synthetic-CLI process/database capabilities implemented; full live-worker network/source isolation and public features remain unimplemented. Approval covers direction, not automatic implementation or deployment. See [ADR 0008](0008-synthetic-posting-ingestion.md).
 
 ## Problem
 

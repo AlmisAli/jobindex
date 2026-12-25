@@ -2,7 +2,7 @@
 
 ## Status and interpretation
 
-This is the target authorization contract, not an inventory of deployed controls. The [local runtime](local-development.md#database-privilege-boundary) configures and exercises separate bootstrap/migration/runtime database identities only; it does not implement all human/service capabilities below. Relevant controls require evidence before their associated [security gate](security-requirements.md#acceptance-gates-and-evidence).
+This is the target authorization contract, not an inventory of deployed controls. The [local runtime](local-development.md#database-privilege-boundary) exercises separate bootstrap/migration/runtime identities plus an ingestion identity restricted to application tables in the whole disposable synthetic dataset. Registry/authorization writes and web private-data reads are denied. This is not live-source row isolation or implementation of all human/service capabilities below; the relevant [security gates](security-requirements.md#acceptance-gates-and-evidence) still apply.
 
 The approved architecture is a Django modular monolith with separately running isolated ingestion workers and private PostgreSQL. Templates and selective HTMX do not change the authorization boundary: every request must receive the same server-side checks as an API call. See [architecture](architecture.md), [security requirements](security-requirements.md), [threat model](threat-model.md) and [product requirements](product-requirements.md).
 
