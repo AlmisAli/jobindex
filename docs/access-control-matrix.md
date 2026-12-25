@@ -10,6 +10,8 @@ All permissions are default deny. An unlisted action, principal or resource is d
 
 The internal [publication eligibility assessment](data-model.md#internal-publication-eligibility) grants no database or public capability. It checks explicit requested fields/operations against current reviewed metadata and returns a point-in-time decision/attribution obligation only. Actual public projection, delivery-time consistency and withdrawal/removal enforcement remain required; runtime private-posting access is still denied.
 
+The private [synthetic run-status command](data-model.md#private-operational-status) reuses actual `jobindex_ingest`, with the same `jobindex_migrator` exception only on `jobindex_test`. It opens a read-only transaction and returns bounded committed metadata for one fixed synthetic scope; it adds no database grant, read-only role or HTTP capability. The ingestion credential still has its previous write privileges outside that transaction. Runtime and normal-development migration identities cannot use the command to read private tables.
+
 ### Permission notation
 
 - **Read published**: approved public job fields only, including approved attribution/freshness metadata; no raw source payloads or internal state.

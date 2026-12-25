@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: local PostgreSQL persistence, network-free synthetic ingestion and evidence-based role/seniority classification are implemented and verified.** An internal publication eligibility evaluator checks current permissions, freshness, fields and attribution without publishing content. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
+**Status: local PostgreSQL persistence, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented and verified.** An internal publication eligibility evaluator checks current permissions, freshness, fields and attribution without publishing content. Live adapters, search, accounts and deployment are not implemented. No live source is approved or enabled.
 
 ## Product direction
 
@@ -42,7 +42,7 @@ This implements a limited local subset, not the complete architecture or product
 | [Initial API and permission evaluation](docs/sources/initial-api-evaluation.md) | Greenhouse, Lever, Ashby and Adzuna evidence, restrictions and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
-Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path). Synthetic data has no public posting route; public search/API contracts and deployment need separate approved designs.
+Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path) and inspect their [committed run status](docs/local-development.md#inspect-committed-synthetic-run-status). Synthetic data has no public posting route; public search/API contracts and deployment need separate approved designs.
 
 ## Development and review
 

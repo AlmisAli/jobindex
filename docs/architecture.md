@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, evidence-based role/seniority classification and an internal publication eligibility assessment implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
+Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, private read-only run status, evidence-based role/seniority classification and an internal publication eligibility assessment implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
 
 ## Approved decisions
 

@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Status: **source-neutral relational schema, network-free synthetic ingestion and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md). An internal publication eligibility assessment exists; actual public delivery/projection, live adapters, search, scheduling and deployment remain unimplemented.
+Status: **source-neutral relational schema, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md). An internal publication eligibility assessment exists; actual public delivery/projection, live adapters, search, scheduling and deployment remain unimplemented.
 
 This contract describes one shared representation and its original-fixture-only demonstration. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). It does not select Lever or another provider, reduce the target product scope, or complete the authorized-source M1 acceptance gate.
 
@@ -205,6 +205,23 @@ The shared internal service is `postings.ingestion.ingest_fixture(scope_key, run
 Acquire a per-scope session advisory lock without retries; check pause state after acquisition and at each record boundary. Within each record transaction, write the job/posting, replacement children and run checkpoint/counters together. A failure rolls back that record, preserves earlier commits and records only a bounded interrupted diagnostic if the connection still works. Process death may leave outcome running; matching input resumes the last committed index. Always release the session lock, or close the connection if unlock fails.
 
 No payload archive, automatic retry, scheduler, fault-injection CLI flag, absence expiry, duplicate matching or source adapter is added. Role/level decisions and the internal eligibility assessment do not publish anything: the runtime still has no private-posting grants or job routes. Destroy only an owned disposable demonstration dataset, never an unrelated volume.
+
+### Private operational status
+
+`synthetic_status` reads only committed metadata for the fixed `synthetic:canada-tech:v1` scope. Use the existing ingestion capability and [local command examples](local-development.md#inspect-committed-synthetic-run-status). A missing scope is refused without bootstrap; a live scope is refused regardless of permissions. Paused synthetic scopes remain inspectable and are never repaired or enabled.
+
+| Contract | Behavior |
+| --- | --- |
+| Selection | Latest run IDs descending, independent of observation timestamps; default page size 20, explicit `--limit` from 1 through 100. `--before-id` is a positive PostgreSQL bigint exclusive cursor; alternatively `--run-key` is an exact case-sensitive bounded key of at most 120 characters. The selectors cannot be combined. |
+| Pagination | `next_before_id` is the last returned ID only when another row exists; otherwise null. Newer inserts do not repeat earlier pages. Each request takes a fresh snapshot; the command does not freeze history across pages or prevent deletion by another authorized process. |
+| Output | One JSON object with transaction `snapshot_at`, fixed scope key/enabled state, runs and optional next cursor. Each run contains `run_id`, stored outcome/coverage, observed/started/finished timestamps, normalizer/policy versions, total/checkpoint and accepted/created/changed/rejected/stale counts. Datetimes retain ISO8601 precision; unfinished timestamps remain null. |
+| Omitted | Coordinator run keys, input digests, raw diagnostics/error maps, permission evidence and all posting facts, bodies, locations, compensation and URLs. The exact lookup key is not echoed. |
+| Transaction | PostgreSQL repeatable-read, read-only transaction; actual server identity must be `jobindex_ingest`, or `jobindex_migrator` only on `jobindex_test`. Reject an outer transaction. Scope and runs come from one coherent snapshot; no advisory/row lock, write, resume or freshness refresh occurs. |
+| Errors | Bounded developer-controlled codes for invalid selection, missing scope/run, wrong identity/scope and database failure; no copied input, SQL or backend connection details. |
+
+This is stored progress, **not a worker heartbeat, health check or recovery decision**. Process death can leave `outcome: running` and a committed checkpoint; even complete declared coverage does not mean all records were processed. `snapshot_at` is the database transaction timestamp, not source observation or worker activity. The command cannot prove that matching replay bytes or a compatible normalizer/policy are available. Resume remains a separate exact-input ingestion operation.
+
+The existing ingestion credential still has its previous dataset write privileges: a read-only command transaction is not a new read-only database role. No grants, HTTP surface, scheduler, live-source authority or operated monitoring service are added.
 
 ### Behavioral acceptance examples and coverage boundaries
 

@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion and technical-plus-adjacent role classification. Readiness, protected migrations, original fixtures, checkpoint recovery and internal publication eligibility assessment are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
+The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion and technical-plus-adjacent role classification. Readiness, protected migrations, original fixtures, checkpoint recovery, private read-only run status and internal publication eligibility assessment are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
 
 Use only disposable local development data. The database port is bound to `127.0.0.1`; run Django on `127.0.0.1` too. These settings intentionally do not configure TLS, production serving, authentication, private remote administration or backups. Do not use this environment for live-source content, personal data, shared hosting or public exposure. Those require the existing security gates and separate approval.
 
@@ -131,6 +131,25 @@ The real endpoint executes `SELECT 1` using the runtime role. It returns `200` w
 
 Django's development server is not a production server. Stop it with Ctrl+C. Stop only this project's database with `docker compose stop db`; `docker compose start --wait db` restarts the same initialized data. Restarting does not require deleting the volume or regenerating credentials.
 
+## Inspect committed synthetic run status
+
+After bootstrap and the [fixture demonstration](data-model.md#implemented-synthetic-ingestion-path), use the same capability launcher. The status command also works before the first run and while the synthetic scope is paused:
+
+```powershell
+Invoke-JobindexCapability ingest @("synthetic_status", "--run-key", "demo-baseline")
+$page = Invoke-JobindexCapability ingest @("synthetic_status", "--limit", "2") | ConvertFrom-Json
+$page
+if ($null -ne $page.next_before_id) {
+    Invoke-JobindexCapability ingest @("synthetic_status", "--limit", "2", "--before-id", "$($page.next_before_id)")
+}
+```
+
+Omit both selectors for the latest runs. `--limit` is 1–100 (default 20); `--before-id` is the previous page's exclusive positive bigint cursor. Alternatively, `--run-key` looks up one exact case-sensitive key, at most 120 characters, and refuses a missing run. Do not combine the selectors. A missing bootstrap scope is an error, not an empty history or an instruction to auto-create it.
+
+Output is one bounded JSON snapshot of scope enabled state and committed run IDs, outcomes, coverage, timestamps, versions, checkpoint and counters. It omits keys, digests, posting content, permission evidence and raw diagnostics. **Running does not mean alive**: a killed worker can leave a running checkpoint. Status never resumes work, refreshes posting observations or repairs a paused scope. It does not infer source health, ETA or replay compatibility; see the [full contract](data-model.md#private-operational-status).
+
+Each page uses a PostgreSQL repeatable-read, read-only transaction without taking the producer lock. Routine status requires actual `jobindex_ingest`; runtime and normal-development migration identities are refused before private table reads. The migration identity is accepted only in `jobindex_test` for integration tests. The ingestion credential itself retains its existing write privileges outside this command; this adds no role, grant, public route or remote administration mechanism.
+
 ## Database privilege boundary
 
 The initialization SQL creates:
@@ -138,11 +157,11 @@ The initialization SQL creates:
 | Identity | Purpose | Effective scope |
 | --- | --- | --- |
 | `postgres` | Local container bootstrap/maintenance only | Superuser inside this disposable container; never the Django runtime credential |
-| `jobindex_migrator` | Protected migrations and synthetic registry bootstrap | Owns application schema; no superuser, role/database creation, replication or RLS bypass. Fixture service accepts this identity only on `jobindex_test`. |
+| `jobindex_migrator` | Protected migrations and synthetic registry bootstrap | Owns application schema; no superuser, role/database creation, replication or RLS bypass. Fixture service and status command accept this identity only on `jobindex_test`. |
 | `jobindex_runtime` | Readiness web process | Connect/schema usage and migration-history SELECT; read-only transaction default; no private posting/registry/run reads, object creation or migration membership |
-| `jobindex_ingest` | Sequential original-fixture ingestion | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
+| `jobindex_ingest` | Sequential original-fixture ingestion and private run-status CLI | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
 
-Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. Classification/publication assessment adds no migration or database grant. There is no blanket future-table SELECT grant. See ADRs [0008](adr/0008-synthetic-posting-ingestion.md)/[0009](adr/0009-classification-publication-policy.md) and the [data contract](data-model.md).
+Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. Classification/publication assessment and run status add no migration or database grant. There is no blanket future-table SELECT grant. See ADRs [0008](adr/0008-synthetic-posting-ingestion.md)/[0009](adr/0009-classification-publication-policy.md) and the [data contract](data-model.md).
 
 The ingestion identity covers the **whole disposable synthetic dataset**, not separately protected live-source rows. No RLS, live-adapter authorization/acceptance path, worker egress sandbox or personal-data isolation assessment is implemented. The internal publication assessment does not grant database/public access or authorize retrieval. All live scopes are still refused by ingestion regardless of approval metadata. Do not introduce live/personal data into this environment.
 
@@ -247,7 +266,26 @@ The actual temporary HTTP process was stopped. Only the assistant-owned policy-s
 
 Real-source classifier accuracy, source rights, live ingestion/egress and row isolation, retention/removal, public projection/rendering/index consistency, accounts, deployment and production performance remain unverified gates. See the [policy contract](data-model.md#eligibility-and-publication-boundary) and [ADR 0009](adr/0009-classification-publication-policy.md).
 
+### Private run-status verification
 
+Verified 2026-12-25 UTC on `feat/synthetic-ingestion-status`, based on the owner's merged [PR #2](https://github.com/AlmisAli/jobindex/pull/2). The coordinating assistant used another uniquely named fresh Compose project, unused loopback port, generated in-memory credentials and role-filtered child environments. No live posting or source was requested.
+
+| Check | Actual result |
+| --- | --- |
+| Focused PostgreSQL regressions | Nine status tests passed: empty/missing scope, scoped ID pagination with intervening inserts and backdated observations, exact case-sensitive parameterized keys, paused/failed/running/partial state, nonmutation, private-data omission, selector/transaction limits, live-scope refusal and bounded connection failure |
+| Complete PostgreSQL suite | `manage.py test tests postings --keepdb --noinput --verbosity 1`: 67 discovered, 66 passed, one symlink-creation case skipped for missing Windows privilege |
+| Actual CLI and process death | Worker exited 23 during the second record's child write. Status reported running checkpoint 1 of 3, accepted/created 1 and null finish time. Separate matching fixture replay resumed the same run to succeeded checkpoint 3, retaining the first posting/job identities; status reflected completion |
+| Actual partial result and paging | Invalid fixture rejected three with partial coverage/outcome. Exact-key status reported it without error maps; page size one and returned exclusive cursor selected the two distinct runs with no repeated boundary |
+| Producer lock | A separate process holding the real scope advisory lock caused ingestion to refuse `scope_busy`; status for that scope still returned committed data |
+| Concurrent snapshot and write guard | In disposable `jobindex_test`, a second database connection atomically paused the scope and cancelled a fixture run between the status scope/run reads. The first response retained both old states; the next saw both new states. An attempted write inside the command transaction was denied with SQLSTATE 25006 |
+| Actual identity boundary | Runtime and normal-development migration profiles refused status with bounded `database_identity`; changing client-side user metadata on an already connected runtime session did not bypass the actual server-identity check |
+| Outage/recovery | Stopping only the owned database produced bounded `database_unavailable`, no stdout or backend traceback. Restarting the same volume restored the committed two-run history |
+| Schema | `makemigrations --check --dry-run --noinput` reported no changes; no migration, grant, live adapter or HTTP route was added |
+| Documentation and hygiene | 22 Markdown documents rendered and 188 local links resolved; nine PowerShell fences and one inline command parsed. The documented capability launcher executed the new exact-key and cursor-page recipe against actual fixture runs. No generated credential or private-workstation-path matches in 68 repository files |
+
+This is a local committed-state inspection proof, not a live-worker heartbeat, scheduler, production monitor, performance benchmark, new read-only credential or private remote-admin/authentication design. Worker failure injection and concurrency orchestration existed only in throwaway subprocess code, not a shipped fault flag. Live rights, retention/removal, worker/source-row isolation, public delivery and operated-environment gates remain unresolved.
+
+Only the assistant-owned status-smoke container/network/volume were removed after verification. Default/user projects were not targeted; the virtual environment and global Docker Desktop remain available. No temporary repository script or generated credential file was retained.
 
 ## Feature issue brief — not created on GitHub
 
@@ -273,4 +311,12 @@ Real-source classifier accuracy, source rights, live ingestion/egress and row is
 - **Scope:** Explicit title/source-level classification and evidence persisted through the existing transactional importer; a strict current-metadata evaluator for explicit display/index/API operations and fields; original fixtures and meaningful PostgreSQL/boundary coverage. No external retrieval, real approval, public projection/route, representative selection, scheduler, account feature or deployment.
 - **Acceptance:** Selected adjacent roles work independently of employer industry; generic corporate/ambiguous roles do not leak into inclusion; missing/conflicting levels stay unknown; updates clear old labels and policy-only refresh preserves source revision. Current approval/run/field/action/freshness/link/attribution requirements apply without fallback or synthetic publication. Actual CLI, evaluator and runtime boundaries are exercised.
 - **Traceability:** FR-03/04/05/17 and SEC-006/012/013/015/016 inform this local feature; it does not complete their live/public gates. Public projection, transaction consistency and real-source evaluation remain mandatory before exposure.
-- **Evidence and AI disclosure:** Executed evidence and limits are above. Independent modules/tests were authored by delegated AI coding agents; the coordinating AI integrated/reviewed them, corrected observed classification boundaries and ran the real suite/CLI/policy/HTTP scenarios. The PR requests owner review; no independent human acceptance, GitHub issue number or assistant merge is claimed.
+- **Evidence and AI disclosure:** Executed evidence and limits are above. Independent modules/tests were authored by delegated AI coding agents; the coordinating AI integrated/reviewed them, corrected observed classification boundaries and ran the real suite/CLI/policy/HTTP scenarios. The owner merged [PR #2](https://github.com/AlmisAli/jobindex/pull/2); no independent human review, GitHub issue number or assistant merge is claimed.
+
+## Private run-status feature brief — no GitHub issue created
+
+- **Title:** Inspect committed original-fixture ingestion progress without mutating it.
+- **Direction and dependency:** The owner requested moving to the next work. This completes the source-independent private-status portion of M1/FR-16 using the existing synthetic schema/capability; the absent live-source permission evidence still blocks a real adapter.
+- **Scope:** Bounded JSON CLI, fixed synthetic scope, exact run lookup or descending-ID keyset pages, coherent PostgreSQL read-only snapshot, stored outcomes/checkpoints/timestamps/counters and minimized diagnostics. No source fetch, public endpoint, new grant, scheduler, health/ETA inference, resume action or deployment.
+- **Acceptance and security:** Empty, failed/partial/running and paused states remain honest; no repair/freshness refresh or private payload/permission disclosure; validate selector bounds and actual server identity; observe concurrent state consistently without blocking on the producer lock. FR-16 and SEC-002/003/018/024 inform this local subset, not completion of broader live/operated controls.
+- **Evidence and AI disclosure:** The coordinating AI assistant authored the command/regressions and exercised the real PostgreSQL suite, actual CLI/process death, lock/concurrent-commit, role and outage scenarios recorded above. Prepared for owner review; no independent reviewer, issue number, live approval or assistant merge is claimed.
