@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: proposed sequencing under the approved architecture. Requirements/source research, identity/runtime decisions, synthetic persistence/private run status and evidence-based classification/internal publication assessment are implemented/documented. Live-source authorization, actual public delivery and later milestones remain gated. Completing one feature does not authorize the next.
+Status: proposed sequencing under the approved architecture. Requirements/source research, identity/runtime decisions, synthetic persistence/private run status, evidence-based classification/internal publication assessment and private permission-filtered projection are implemented/documented. Live-source authorization, actual public delivery and later milestones remain gated. Completing one feature does not authorize the next.
 
 ## Dependency map
 
@@ -60,6 +60,8 @@ Acceptance: repeated, overlapping and interrupted work preserves state; outage/p
 ## M3 — Public search
 
 Depends on M2 and a reviewed public data contract.
+
+The source-independent [internal projection](data-model.md#internal-permission-filtered-projection) now materializes explicit permitted fields and attribution from one coherent snapshot. It does not complete M3 or approve a public schema/route, ranking/filter policy, delivery-time authorization/removal protocol or renderer. These still require the lifecycle/source gates and reviewed public contract.
 
 Features:
 1. PostgreSQL full-text search and reviewed relevance examples.

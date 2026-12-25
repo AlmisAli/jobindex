@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, private read-only run status, evidence-based role/seniority classification and an internal publication eligibility assessment implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
+Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, private read-only run status, evidence-based role/seniority classification, internal publication eligibility and permission-filtered JSON projection implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
 
 ## Approved decisions
 
@@ -64,7 +64,7 @@ Detailed requirements and future identity scopes are in the [security baseline](
 
 PostgreSQL is authoritative for postings and their provenance. Its initial full-text search avoids a second datastore and its asynchronous synchronization pipeline. How search documents/indexes are maintained transactionally must be settled with schema implementation and verified under updates, not assumed merely from choosing PostgreSQL.
 
-The implemented local schema distinguishes grouping/source identities, relational locations and compensation, source clocks versus observation clocks, and source facts versus versioned derived classifications. The `postings` app owns persistence and internal policy assessment. Duplicate matching/representative selection, live removal/retention, actual safe public projections and search-index/delivery consistency remain separate approved work.
+The implemented local schema distinguishes grouping/source identities, relational locations and compensation, source clocks versus observation clocks, and source facts versus versioned derived classifications. The `postings` app owns persistence, internal policy assessment and permission-filtered snapshot projection. Duplicate matching/representative selection, live removal/retention, reviewed public contracts/rendering and search-index/delivery consistency remain separate approved work.
 
 Untrusted source descriptions are data, never templates, executable markup or database query fragments. Unknown salary, location and seniority remain unknown. Canadian eligibility follows ADR 0005 in ingestion and every public read path.
 

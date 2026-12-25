@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Status: **source-neutral relational schema, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md). An internal publication eligibility assessment exists; actual public delivery/projection, live adapters, search, scheduling and deployment remain unimplemented.
+Status: **source-neutral relational schema, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md). Internal publication eligibility and permission-filtered JSON projection exist; actual public delivery, live adapters, search, scheduling and deployment remain unimplemented.
 
 This contract describes one shared representation and its original-fixture-only demonstration. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). It does not select Lever or another provider, reduce the target product scope, or complete the authorized-source M1 acceptance gate.
 
@@ -153,9 +153,30 @@ Freshness is `last_observed_at <= evaluation_time < last_observed_at + max_age_s
 
 Application and requested/required source links require bounded HTTPS, exact approved DNS hosts and unambiguous valid authorities, without credentials, controls, whitespace, backslashes or IP/localhost destinations. They are navigation values only; this function never resolves/fetches them and is not an outbound SSRF policy. Reviewed full-description/snippet kind must match; no truncation or reconstruction supplies missing rights.
 
-The result exposes only `eligible`, fixed reason codes, current authorization ID, evaluation time, requested fields and a frozen supported attribution obligation. It returns no posting body or private permission evidence. Coarse locations/compensation field names mean a future approved projection, never permission to dump child dictionaries/evidence. Actual website/index/API delivery must recheck/enforce current eligibility, permitted projection, attribution and revision consistency at its delivery transaction boundary. Concurrent withdrawal/removal and index/cache invalidation are not implemented by returning this assessment.
+The result exposes only `eligible`, fixed reason codes, current authorization ID, evaluation time, requested fields and a frozen supported attribution obligation. It returns no posting body or private permission evidence. Coarse locations/compensation field names require the explicit projection below, never raw child dictionaries/evidence. Actual website/index/API delivery must recheck/enforce current eligibility, permitted projection, attribution and revision consistency at its delivery transaction boundary. Concurrent withdrawal/removal and index/cache invalidation are not implemented by returning this assessment.
 
 No adapter-supplied publish flag can bypass the boundary. Do not publish a union of one source's salary, another source's location and a third source's application link without an approved provenance policy. All nonsingleton groups are currently denied; representative selection remains unapproved. The runtime retains no private-posting grants or public job routes.
+
+### Internal permission-filtered projection
+
+`postings.projection.project_posting(posting_id, *, operation, fields, now=None)` reevaluates publication policy and materializes one representation in a PostgreSQL repeatable-read, read-only transaction. It does not accept an earlier decision as authority. Actual identity must be `jobindex_ingest`, or `jobindex_migrator` only on `jobindex_test`; outer transactions are refused. Runtime and ordinary development migration identities cannot read private facts through this service. There is no new role, grant, HTTP endpoint or live ingestion permission.
+
+The frozen result separates **private `decision` metadata** from `payload_json`. A policy denial returns no payload. An eligible result contains fully materialized JSON with exactly two top-level members, `posting` and `attribution`; only explicitly requested and permitted posting fields appear. Never serialize the result/decision wholesale: its authorization ID is private. `ProjectionError.code` provides bounded infrastructure/stored-shape errors without SQL, backend diagnostics or partial payloads.
+
+| Representation | Explicit projected values |
+| --- | --- |
+| Scalar fields | Recognized scalar names from `PUBLIC_FIELDS`; original text, nullable facts and normalized labels are preserved. Source datetimes use full-precision ISO8601. Description requires its permitted/requested content-kind label; no truncation or inferred full-description rights. |
+| `geography` | Only `eligible_countries`, `excluded_countries`, `worldwide` and `restriction_text`; country arrays contain normalized two-letter ASCII codes, worldwide is boolean/null, restriction text is bounded text/null. Extra private keys are omitted; malformed nested types are refused rather than dumped. |
+| `locations` | At most 20 rows, stable insertion-ID order, each with `location_key`, `original_text`, `city`, `region`, `country_code` and `work_model`. No database ID, posting FK or evidence. Foreign locations remain foreign, not relabeled Canadian. |
+| `compensation` | At most 20 rows, stable insertion-ID order, each with `scope_kind`, `scope_text`, `lower_amount`, `upper_amount`, `currency`, `period`, `basis` and the posting-local `location_key` or null. Exact decimal strings preserve cents; unknown bounds stay null; predictions, currencies and periods are not converted or merged. No database IDs/FKs or evidence. |
+| Salary/location dependency | Requesting compensation also requires requested/permitted locations. Otherwise deny `compensation_requires_locations`, rather than disclose unrequested location context or lose salary scoping. Overflowing child counts fail closed; never silently truncate. |
+| Attribution | Only supported `mode` and optional plain-text `text`. Source-link mode already requires the safe permitted/requested `posting.source_url`; private review/resource/retention metadata is not copied. |
+
+All fields and child rows belong to one source posting; no multisource union or representative selection is introduced. Run keys/digests/errors, permission evidence, classification/child evidence, source identity and observation internals are absent. Positive fictional examples exist only in disposable tests; ordinary synthetic records remain denied.
+
+**This is a consistent snapshot, not a delivery-time permission token.** A content/child/permission change committed during the read cannot produce an old decision joined to new facts. The next call sees the new state. An in-flight snapshot can still return its old permitted representation after a concurrent withdrawal commits; freshness/permission deadlines can also pass before actual use. Public delivery still needs an approved authorization/removal protocol, current-time enforcement and index/cache invalidation. Do not cache or expose this result as proof that later publication is allowed.
+
+Text remains untrusted plain text, including HTML-looking source descriptions. JSON is not rendered/sanitized HTML or safe inline-script content. Future templates must escape text, use approved navigation values and implement attribution; an API needs its reviewed content type and public contract. No public rendering, indexing, source retrieval, retention/removal service or production security/performance claim follows from this private implementation.
 
 ## Implemented synthetic-ingestion path
 

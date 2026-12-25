@@ -10,6 +10,8 @@ Approved architecture: Django modular monolith, PostgreSQL authoritative storage
 
 The private [run-status CLI](data-model.md#private-operational-status) minimizes output and reads one repeatable-read, read-only snapshot without taking the producer lock. Stored running state is not proof that a worker is alive; a killed process can leave a committed checkpoint. It reuses the ingestion credential, which retains dataset write privileges outside this command: transaction protection does not isolate a compromised credential or create a new read-only operator role. No status HTTP route, live permission or remote-administration mechanism is added.
 
+The internal [permission-filtered projection](data-model.md#internal-permission-filtered-projection) prevents an old permission decision being joined to newer posting/child facts within a read. It omits private evidence/IDs and unrequested fields, but preserves source text as untrusted plain text. It does not sanitize HTML, authorize public rendering or make JSON safe to embed in a script. An old in-flight snapshot can complete after withdrawal; future delivery must enforce current authorization/time and removal/index/cache rules rather than treat the JSON or private decision as a token. No public route or new grant is introduced.
+
 Security objectives are to:
 
 1. Publish only authorized, validated job data with provenance and defensible freshness; preserve source permissions and Canadian eligibility rules.
