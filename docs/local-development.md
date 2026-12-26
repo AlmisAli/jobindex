@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion and technical-plus-adjacent role classification. Readiness, protected migrations, original fixtures, checkpoint recovery, private read-only run status, internal publication eligibility and permission-filtered JSON projection are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
+The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion, technical-plus-adjacent classification and private synthetic-only PostgreSQL search. Readiness, protected migrations, original fixtures, checkpoint recovery, private run status/search, internal eligibility and permission-filtered JSON projection are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
 
 Use only disposable local development data. The database port is bound to `127.0.0.1`; run Django on `127.0.0.1` too. These settings intentionally do not configure TLS, production serving, authentication, private remote administration or backups. Do not use this environment for live-source content, personal data, shared hosting or public exposure. Those require the existing security gates and separate approval.
 
@@ -150,6 +150,25 @@ Output is one bounded JSON snapshot of scope enabled state and committed run IDs
 
 Each page uses a PostgreSQL repeatable-read, read-only transaction without taking the producer lock. Routine status requires actual `jobindex_ingest`; runtime and normal-development migration identities are refused before private table reads. The migration identity is accepted only in `jobindex_test` for integration tests. The ingestion credential itself retains its existing write privileges outside this command; this adds no role, grant, public route or remote administration mechanism.
 
+## Search original synthetic postings privately
+
+After bootstrap and fixture ingestion, use the existing private ingest capability:
+
+```powershell
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-baseline.json", "--run-key", "search-baseline")
+Invoke-JobindexCapability ingest @("synthetic_search", "telemetry", "--limit", "1")
+Invoke-JobindexCapability ingest @("synthetic_search", "orchard")
+Invoke-JobindexCapability ingest @("synthetic_search", "paper telescope")
+```
+
+With a fresh baseline, `telemetry` matches the two eligible fictional developer titles; limit 1 returns Aurora, which also matches in its description, and `has_more: true`. Equal scores use posting ID ascending, as exercised separately by controlled equal-content tests. `orchard` matches Cedar's employer/description. `paper telescope` returns no matches because the Drift record has unresolved geography/open state. Search is plain full-text AND matching with PostgreSQL `simple` configuration, not substring/web-query syntax; see the [full private contract](data-model.md#private-synthetic-full-text-search).
+
+Output is one bounded JSON object marked `synthetic: true`, with database snapshot time, fixed scope, top results and `has_more`. Result fields are posting/external IDs, title/employer, content kind, seniority and rank; bodies, URLs, evidence and input query are not echoed as output fields. `--limit` is 1–100, default 20; query text must be nonblank, UTF-8-encodable, without NUL and at most 256 characters. No pagination, total count, structured filters, age-based expiry or full-description reconstruction.
+
+Only the exact enabled original-fixture scope is accepted. Results require current valid/open Canadian-eligible included-role facts, singleton jobs and consistent completed/partial observation provenance. A paused/missing/mismatched scope fails without modification; unknown geography/role/open state, old policy or inconsistent observations are excluded. Unknown seniority alone does not exclude a role.
+
+Like private status, this requires actual `jobindex_ingest` (or migrator only on disposable `jobindex_test`) and uses one repeatable-read/read-only snapshot; no row/advisory lock or write. The runtime and development migration identities are refused. The command adds no database grants, schema objects or persisted index. Its limit bounds returned rows, not query work; the existing three-second statement timeout still applies. Synthetic publication/projection remains denied, and public search/relevance/filter, source rights, delivery and deployment gates remain open.
+
 ## Database privilege boundary
 
 The initialization SQL creates:
@@ -157,9 +176,9 @@ The initialization SQL creates:
 | Identity | Purpose | Effective scope |
 | --- | --- | --- |
 | `postgres` | Local container bootstrap/maintenance only | Superuser inside this disposable container; never the Django runtime credential |
-| `jobindex_migrator` | Protected migrations and synthetic registry bootstrap | Owns application schema; no superuser, role/database creation, replication or RLS bypass. Fixture service and status command accept this identity only on `jobindex_test`. |
+| `jobindex_migrator` | Protected migrations and synthetic registry bootstrap | Owns application schema; no superuser, role/database creation, replication or RLS bypass. Fixture service, status and search commands accept this identity only on `jobindex_test`. |
 | `jobindex_runtime` | Readiness web process | Connect/schema usage and migration-history SELECT; read-only transaction default; no private posting/registry/run reads, object creation or migration membership |
-| `jobindex_ingest` | Sequential original-fixture ingestion and private run-status CLI | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
+| `jobindex_ingest` | Sequential original-fixture ingestion and private status/search CLIs | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
 
 Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. Classification/publication assessment and run status add no migration or database grant. There is no blanket future-table SELECT grant. See ADRs [0008](adr/0008-synthetic-posting-ingestion.md)/[0009](adr/0009-classification-publication-policy.md) and the [data contract](data-model.md).
 
@@ -306,6 +325,25 @@ The [projection contract](data-model.md#internal-permission-filtered-projection)
 
 Only the assistant-owned projection-smoke container/network/volume were removed after verification, and generated credential maps were cleared. Default/user projects were not targeted. The virtual environment/global Docker Desktop remain available; no temporary smoke script or credential file was committed.
 
+### Private synthetic-search verification
+
+Verified 2026-12-26 UTC on `feat/synthetic-search`, based on merged `main` after [PR #4](https://github.com/AlmisAli/jobindex/pull/4). A fresh uniquely named assistant-owned Compose project used an unused loopback port and independently generated in-memory credentials, with only the required Django/password capability inherited by each child. Observed Python 3.12.10, Django 5.2.20, Psycopg 3.3.11 and PostgreSQL 18.7.
+
+| Check | Actual result |
+| --- | --- |
+| Complete real-PostgreSQL suite | `manage.py test tests postings --keepdb --noinput --verbosity 1`: 89 discovered, 88 passed, one Windows symlink-creation privilege skip. The 12 new search tests cover weighted/lexeme matching, ties/limits, eligibility/provenance/scope/singleton boundaries, content/closure transitions, minimized output, nonmutation and bounded errors. |
+| Actual ingestion/search CLI | Original baseline created three private postings. `telemetry --limit 1` returned Aurora and `has_more: true`; `orchard` returned Cedar; `paper telescope` and punctuation-only `!!!` returned no matches. The draft recipe's mistaken baseline rank-tie explanation was corrected: Aurora also matches its description. Controlled equal-content tests separately prove the ID tie-break. |
+| Actual concurrent ingestion | After search established its scope snapshot, a separate actual `ingest_synthetic original-replacement.json` process committed Aurora's updated description/title. In-flight `teapots` search retained the old matching facts; next call returned no old-term match, and `senior` returned the committed updated title/level without rebuilding an index. |
+| Actual read-only/capability boundary | A write attempted inside the search snapshot failed with SQLSTATE 25006; read-only mode restored afterward. Actual runtime and development-migrator CLI processes refused `database_identity` with no JSON. |
+| Actual explicit closure | Ingesting an original-fixture-derived closed observation removed Aurora from the next `telemetry` search, leaving Cedar. No absence/age-based expiry was inferred. |
+| Synthetic nonpublication | Actual projection of an ingested synthetic posting returned no payload and `scope_not_live`; development authorization count remained zero. No fake live approvals, grants, routes or outbound source requests. |
+| Actual outage/recovery | Stopping only the owned database made the CLI return bounded `database_unavailable` with no partial output; restarting the same database restored the expected Cedar result. |
+| Django/schema checks | `check` reported no issues; `makemigrations --check --dry-run --noinput` reported no changes. No dependency, migration, database role/grant or HTTP route changed. |
+
+This proves a private original-data diagnostic, not an operated search service, representative live relevance/latency, a persisted index, public schema/filter semantics or delivery-time permission/withdrawal enforcement. Result bounds do not establish bounded scan cost. Throwaway concurrent-writer/write-probe orchestration was not added to the repository; no fault flag or placeholder source integration ships.
+
+Documentation verification rendered all 22 Markdown files and resolved all 200 local links/fragments. All 10 PowerShell fences parsed without syntax errors; the actual documented capability launcher and new four-command search recipe executed successfully against the owned database. The bounded 72-file scan found no private workstation paths, high-confidence credential/transient-URL patterns or generated credential values; it is not a full security audit. Only the assistant-owned search-smoke container/network/volume were then removed, and generated credential maps cleared. No temporary repository script, downloaded source data or credentials were retained.
+
 ## Feature issue brief — not created on GitHub
 
 - **Title:** Run host Django against loopback-only containerized PostgreSQL.
@@ -347,3 +385,12 @@ Only the assistant-owned projection-smoke container/network/volume were removed 
 - **Scope and acceptance:** Reuse the existing evaluator inside one read-only snapshot, preserve facts/unknowns/precise salary-location association and supported attribution, omit private metadata and unrequested fields, reject malformed nested/overflowing child shapes, return no payload on denial, and exercise concurrent permission/content changes. No grants, routes, retrieval, scheduler, representative policy or deployment.
 - **Traceability and limits:** FR-04/17 and SEC-002/003/012/013/018 inform this private subset. Public rendering, reviewed public API, delivery-time authorization/withdrawal/removal and source-specific rights remain gates; snapshot consistency alone does not close them.
 - **AI disclosure:** The coordinating AI authored the implementation/tests/docs and ran the listed actual PostgreSQL/API/capability/outage scenarios. No independent reviewer, GitHub issue or assistant merge is claimed.
+
+## Private synthetic-search feature brief — no GitHub issue created
+
+- **Owner decision:** Selected synthetic-only PostgreSQL search: a bounded private CLI over existing original fixtures, behavioral checks, documentation and a feature PR. No live data, public routes, deployment or production-search claim.
+- **Contract:** `synthetic_search QUERY [--limit N]`; nonblank UTF-8 query up to 256 characters and integer limit 1–100 (default 20). Plain `simple` PostgreSQL full-text terms are ANDed, with title/employer/description weights A/B/C and posting-ID ascending tie-break. Return top N minimized synthetic summaries plus `has_more`, not a public pagination/filter API.
+- **Eligibility and access:** Only the fixed original synthetic scope; require enabled original identity and current valid/open, Canadian-eligible, included-role, singleton postings with consistent successful/partial observation provenance. PostgreSQL repeatable-read/read-only transaction and the existing private ingest/test-only migration identity boundary; no grants or synthetic publication approvals.
+- **Acceptance/security:** Prove title/employer/description matching and ranking, term/punctuation boundaries, ties/limits, eligibility/state transitions, scope/capability isolation, nonmutation and bounded errors with real PostgreSQL and the actual CLI. Existing publication/projection must continue to deny synthetic rows. Query text and private run/permission/body fields are not returned.
+- **Non-goals:** Live-source indexing, a persisted search vector/GIN index, relevance/performance targets, scheduling, structured filters, public web/API/links/rendering or deployment. Those retain their existing approval gates.
+- **Verification plan and AI disclosure:** A delegated AI writes isolated behavioral tests; the coordinating AI owns the command, integration, real disposable PostgreSQL CLI/capability/outage smoke, full suite and documentation checks. Report actual outcomes after execution; no independent human acceptance or issue number is implied.

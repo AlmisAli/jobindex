@@ -12,6 +12,8 @@ The private [run-status CLI](data-model.md#private-operational-status) minimizes
 
 The internal [permission-filtered projection](data-model.md#internal-permission-filtered-projection) prevents an old permission decision being joined to newer posting/child facts within a read. It omits private evidence/IDs and unrequested fields, but preserves source text as untrusted plain text. It does not sanitize HTML, authorize public rendering or make JSON safe to embed in a script. An old in-flight snapshot can complete after withdrawal; future delivery must enforce current authorization/time and removal/index/cache rules rather than treat the JSON or private decision as a token. No public route or new grant is introduced.
 
+The separately approved [private synthetic-search CLI](data-model.md#private-synthetic-full-text-search) sends bounded plain-query text as PostgreSQL parameters, excludes noncurrent/invalid/closed/ineligible or nonsingleton facts, and returns only bounded synthetic summaries from one read-only snapshot. No query/body/URL/evidence fields are exposed as output fields. Result limits do not bound the database scan/sort; the existing statement timeout remains the local work bound, not a capacity benchmark. This adds no public route or live indexing right; source text in JSON remains untrusted, and the ingestion credential retains its existing privileges outside the command.
+
 Security objectives are to:
 
 1. Publish only authorized, validated job data with provenance and defensible freshness; preserve source permissions and Canadian eligibility rules.
