@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: proposed sequencing under the approved architecture. Requirements/source research, identity/runtime decisions, synthetic persistence/private run status/search, evidence-based classification/internal publication assessment and private permission-filtered projection are implemented/documented. Live-source authorization, actual public delivery and later milestones remain gated. Completing one feature does not authorize the next.
+Status: proposed sequencing under the approved architecture. Requirements/source research, identity/runtime decisions, synthetic persistence/private run status/search, a local-only synthetic browser with location/work-model/seniority filters, evidence-based classification/internal publication assessment and private permission-filtered projection are implemented/documented. Live-source authorization, actual public delivery and later milestones remain gated. Completing one feature does not authorize the next.
 
 ## Dependency map
 
@@ -64,6 +64,8 @@ Depends on M2 and a reviewed public data contract.
 The source-independent [internal projection](data-model.md#internal-permission-filtered-projection) now materializes explicit permitted fields and attribution from one coherent snapshot. It does not complete M3 or approve a public schema/route, ranking/filter policy, delivery-time authorization/removal protocol or renderer. These still require the lifecycle/source gates and reviewed public contract.
 
 The separately approved [private synthetic-search CLI](data-model.md#private-synthetic-full-text-search) exercises PostgreSQL title/employer/description matching, weighted ordering and current persisted eligibility facts using original data only. It adds no public route, live corpus, search index or production relevance/performance claim and does not complete or reorder the M1/M2/M3 acceptance gates.
+
+The separate [local-only synthetic browser](data-model.md#local-only-synthetic-browser-read-model) now combines text search with [location, work-model and exact seniority filters](data-model.md#synthetic-browser-filter-semantics), including same-office correlation and explicit unknowns. This selected original-data feature is implemented with a view-only identity; it does not approve public filters, salary semantics, a live corpus, pagination or the remaining M3 scope.
 
 Features:
 1. PostgreSQL full-text search and reviewed relevance examples.

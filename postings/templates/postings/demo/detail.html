@@ -1,7 +1,7 @@
 {% extends "postings/demo/base.html" %}
 {% block title %}{{ posting.title }}{% endblock %}
 {% block content %}
-<nav class="back-nav" aria-label="Results navigation"><a href="{% url 'synthetic-search' %}{% if query.strip %}?q={{ query|urlencode }}{% endif %}">← Back to results</a></nav>
+<nav class="back-nav" aria-label="Results navigation"><a href="{% url 'synthetic-search' %}{% if query_string %}?{{ query_string }}{% endif %}">← Back to results</a></nav>
 <article>
   <header class="posting-header">
     <p class="eyebrow">{% if posting.content_kind == "snippet" %}Fictional source snippet · not a full description{% else %}Fictional full description{% endif %}</p>

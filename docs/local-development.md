@@ -187,7 +187,23 @@ Invoke-JobindexCapability ingest @("ingest_synthetic", "original-baseline.json",
 Invoke-JobindexCapability demo @("run_synthetic_demo", "--port", "8001")
 ```
 
-Open **<http://127.0.0.1:8001/>**. Browse the eligible fictional roles, search `telemetry` or `orchard`, and open a result. On fresh baseline data, Aurora and Cedar are eligible; Drift remains hidden. Results/detail preserve locations, exact compensation, predicted/snippet labels and unknowns; no application is actionable. Back navigation retains the search. At most 20 results are shown with a truthful refinement notice when more match, not a total or pagination token. See the [read-model/search contract](data-model.md#local-only-synthetic-browser-read-model).
+Open **<http://127.0.0.1:8001/>**. Browse the eligible fictional roles, search `telemetry` or `orchard`, and open a result. On fresh baseline data, Aurora and Cedar are eligible; Drift remains hidden. Results/detail preserve locations, exact compensation, predicted/snippet labels and unknowns; no application is actionable. Back navigation retains text and selected filters. At most 20 results are shown with a truthful refinement notice when more match, not a total or pagination token. See the [read-model/search contract](data-model.md#local-only-synthetic-browser-read-model).
+
+The GET form combines location, work model and exact seniority with text search. On the original baseline:
+
+- `telemetry` + `Ottawa` + **Hybrid** + **Mid level** returns Aurora.
+- Change only work model to **Onsite**: no match. Ottawa's hybrid office cannot borrow Boston's onsite model.
+- `telemetry` + `Canada` + **Remote** + **Unknown** returns Cedar, without inventing its missing career level.
+- Open a result and use its back link: all four values remain selected. **Clear filters, keep search** resets only location/work model/seniority.
+
+Location is a case-insensitive literal fragment of supplied text/city/region/country code, not inferred geography. Unknowns remain selectable. All filters apply before ranking and the result bound; detail parameters are navigation context, not a second visibility rule. See the [exact filter semantics](data-model.md#synthetic-browser-filter-semantics). For example, while the server is running:
+
+```powershell
+(Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8001/?q=telemetry&location=Ottawa&work_model=hybrid&seniority=mid").StatusCode
+(Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8001/?q=telemetry&location=Ottawa&work_model=onsite&seniority=mid").StatusCode
+```
+
+Both return HTTP 200; the first contains Aurora and the second an honest empty state.
 
 `run_synthetic_demo` binds only `127.0.0.1`, has no alternate-address option or autoreloader, and stops with Ctrl+C. Separate settings, WSGI and URL configuration never mount these pages in `jobindex.settings`. The demo identity can select only `postings_synthetic_demo`, not raw posting/registry/authorization/run tables or migration history; it has no write/DDL/sequence/role capability even if its read-only default is disabled. The mounted `003` SQL is outside automatic initialization and must run **after** migrations. If this view migration is reversed/reapplied, rerun the opt-in role script to grant the replacement view.
 
@@ -391,6 +407,23 @@ This is not live-source permission/row isolation, a public search/detail API, a 
 
 Documentation verification rendered all 22 Markdown files and resolved 206 local links/fragments; all 11 PowerShell fences parsed. The actual documented launcher checked all four capabilities and restored the control shell's credentials, then the browser recipe migrated, applied the opt-in grant, replayed the fixture and served HTTP 200 on an unused loopback port. The bounded 88-file path/credential/transient-URL scan and generated-secret-value scan found no matches; neither is a full security audit. The owned browser, HTTP/process trees and Compose container/network/volume were removed, and generated credential maps cleared. User/default projects were not targeted; no temporary repository script, downloaded source data or secret file was retained.
 
+### Synthetic browser filter verification
+
+Verified 2026-12-26 UTC on `feat/synthetic-search-filters`, based on owner-merged `main` at `3311412`. The owner selected location, work-model and seniority filters, not pagination. A uniquely named assistant-owned PostgreSQL 18.7 project and loopback-only demo server used disposable credentials and original fictional data; no live posting was fetched.
+
+| Check | Actual result |
+| --- | --- |
+| PostgreSQL regressions and schema | Nine new filter regressions passed. Complete suite: 105 discovered, 104 passed, one Windows symlink-privilege skip. Same-office matching, literal fields/Unicode/metacharacters, unknown/missing facts, distinct seniority tracks, combined FTS/pre-limit ranking, validation and lifecycle changes are covered. `makemigrations --check --dry-run --noinput`: no changes; demo `check`: no issues. No migration, grant, role or application-dependency change. |
+| Actual combined browser flow | `telemetry` + Ottawa + hybrid + mid returned Aurora; changing only to onsite returned no match. Canada + remote + unknown returned Cedar. Native keyboard submission, all four result/detail/back parameters and clear-filters-with-search-retained worked. Entry-level, junior and staff selections stayed distinct. |
+| Literal/safe inputs and layout | Accented location text containing percent/underscore, brackets, regex-looking punctuation, quotes and a backslash matched literally and survived detail/back navigation. HTML/image/event-looking filter text stayed escaped, with no active script/image/frame or execution. Desktop 1280px and mobile 390px screenshots were inspected; no horizontal overflow, native selects stacked on mobile and keyboard focus reached each field then submit. Inspected browser requests used only the loopback origin. |
+| Unknowns and bound | Explicit unknown and empty-location read-model facts remained selectable; nonblank location required a matching supplied office. Forty-four accepted original bound probes included 22 wrong-office title matches and 22 matching description matches. The browser returned 20 matching cards plus refinement, with no excluded-office cards; filtering occurs before ranking/bounding, not after the top 20. |
+| Current-data transitions | Actual complete replacement changed location, work model and seniority together: old filters stopped matching and new filters matched. Explicit closure, identifiable invalidation and scope pause hid rows/details on later requests; reopen, valid recovery and re-enable restored them. Eligible detail with mismatching navigation filters remained 200; hidden detail remained 404. |
+| Existing privileges and contracts | Demo's sole public-schema application grant remained SELECT on `postings_synthetic_demo`, with read-only default on. Actual demo base-table/history reads and runtime/ingestion view reads were denied. Actual private CLI retained its minimized ranked result and truthful limit sentinel. A separate normal-runtime WSGI server returned readiness 200, but root/detail/filtered root 404. Development authorization count remained zero. |
+| Filtered HTTP and outage | GET/HEAD returned 200; filtered GET retained `no-store`, restrictive CSP and nosniff. Mutation methods returned 405, unapproved Host 403, overlong/NUL/malformed-UTF-8 location and invalid enum values 400. Stopping only the owned database returned a generic non-cacheable 503 in 2.08 seconds; the same server recovered filtered results after that volume restarted, without an app restart. |
+| Documentation and hygiene | All 22 Markdown documents rendered and 217 local links/fragments resolved. All 12 PowerShell fences parsed; the actual new two-request filter recipe returned 200/200 on the owned loopback server. The bounded 90-file workstation-path/credential/transient-URL and retained-generated-secret scans found no matches; this is not a full security audit. |
+
+The empty-location edge deliberately removed children from an already eligible owned probe; normal ingestion's geographic policy was not weakened and a newly ingested record without Canadian eligibility remained hidden from the demo. This evidence does not establish public/salary/pagination semantics, live-source permission, representative relevance/performance or deployment acceptance. The owned browser, demo/normal-runtime processes and Compose container/network/volume were removed; user/default projects were not targeted. No temporary repository script, secret file or downloaded source data was retained.
+
 ## Feature issue brief — not created on GitHub
 
 - **Title:** Run host Django against loopback-only containerized PostgreSQL.
@@ -448,3 +481,11 @@ Documentation verification rendered all 22 Markdown files and resolved 206 local
 - **Scope:** Separate loopback-only server/profile/routes, opt-in view-only grant, current original-fixture browse/search/detail, shared PostgreSQL full-text ranking, escaped Django templates and local responsive CSS. Explicit fictional notices, honest snippet/unknown/salary/location/observation facts and no actionable applications. Normal runtime and live-only publication checks remain unchanged.
 - **Acceptance and security:** Exercise the actual browser, real demo-role grants/denials, search/detail state changes, no-source/no-outbound behavior, safe rendering, input/method/Host/peer boundaries, startup-secret isolation and bounded database failure/recovery. Preserve private CLI semantics and all existing behavioral regressions. No live source, public API, accounts, scheduler, relevance/performance target or deployment.
 - **Traceability and AI disclosure:** FR-04/05/08/17 and SEC-002/003/012/013/018/022 inform this original-data demonstration, not completion of public/live gates. Delegated AI authors the presentation/shared-search slice and database-boundary regressions; the coordinating AI owns access/schema/runtime integration, actual browser/capability verification and documentation. The owner retains review and merging.
+
+## Synthetic browser filters feature brief — no GitHub issue created
+
+- **Owner decision:** After merging the prior PRs, selected location, work-model and seniority filters for the local synthetic browser, rather than pagination.
+- **Contract:** Optional stripped location text, at most 128 characters, is a case-insensitive literal fragment of supplied location text/city/region/country code; no geocoding, abbreviation expansion, wildcard/regex operators or remote-country inference. Work model must match the same supplied location. Unknown work model also includes absent locations only when no location text is required. Seniority selects exact current policy labels, including unknown, without collapsing career tracks.
+- **Scope and acceptance:** Combine all active filters with existing full-text search in PostgreSQL before ranking/result bounds, using only the already granted synthetic view. Preserve selected state through form/result/detail/back links; clear filters retains text search. Detail parameters are navigation context, not an additional authorization predicate. Prove same-office correlation, unknowns, literal input, combinations, eligibility/state changes, bounded output and actual desktop/mobile/keyboard flows.
+- **Non-goals and security:** No salary filter, pagination, public API, source fetch, inferred eligibility, new database role/grant/migration, account or deployment. FR-10/11 and SEC-002/003/012/013 inform a fictional-data demonstration, not public/live acceptance.
+- **AI disclosure:** Delegated AI implements the database-filter/regression and presentation slices; coordinating AI owns HTTP/state integration, real browser/PostgreSQL verification, documentation and the feature PR. Owner retains review/merging; no issue number or independent human acceptance is implied.
