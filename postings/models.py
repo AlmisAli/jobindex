@@ -322,3 +322,26 @@ class PostingCompensation(models.Model):
                 name="compensation_location_scope",
             ),
         ]
+
+
+class SyntheticDemoPosting(models.Model):
+    """Read model for the separately granted, synthetic-only security-barrier view."""
+
+    posting_id = models.BigIntegerField(primary_key=True)
+    title = models.CharField(max_length=300)
+    employer_name = models.CharField(max_length=240)
+    description_text = models.TextField()
+    content_kind = models.CharField(max_length=16)
+    seniority = models.CharField(max_length=16)
+    source_seniority_text = models.TextField(null=True)
+    work_authorization_text = models.TextField(null=True)
+    sponsorship_text = models.TextField(null=True)
+    source_published_at = models.DateTimeField(null=True)
+    source_updated_at = models.DateTimeField(null=True)
+    last_observed_at = models.DateTimeField()
+    locations = models.JSONField()
+    compensation = models.JSONField()
+
+    class Meta:
+        managed = False
+        db_table = "postings_synthetic_demo"

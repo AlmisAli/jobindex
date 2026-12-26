@@ -17,6 +17,7 @@ services:
       - postgres-data:/var/lib/postgresql
       - ./dev/postgres/001-roles.sql:/docker-entrypoint-initdb.d/001-roles.sql:ro
       - ./dev/postgres/002-ingestion-role.sql:/docker-entrypoint-initdb.d/002-ingestion-role.sql:ro
+      - ./dev/postgres/003-synthetic-demo-role.sql:/opt/jobindex/003-synthetic-demo-role.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "jobindex_dev"]
       interval: 2s

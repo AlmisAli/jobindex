@@ -1,0 +1,10 @@
+{% extends "postings/demo/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="error-state" aria-labelledby="error-title">
+  <p class="eyebrow">Local synthetic demo · {{ status }}</p>
+  <h1 id="error-title">{{ heading }}</h1>
+  <p class="lede">{{ message }}</p>
+  <a class="button-link" href="{% url 'synthetic-search' %}">Back to fictional postings</a>
+</section>
+{% endblock %}

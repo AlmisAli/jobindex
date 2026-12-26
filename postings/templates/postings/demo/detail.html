@@ -1,0 +1,85 @@
+{% extends "postings/demo/base.html" %}
+{% block title %}{{ posting.title }}{% endblock %}
+{% block content %}
+<nav class="back-nav" aria-label="Results navigation"><a href="{% url 'synthetic-search' %}{% if query.strip %}?q={{ query|urlencode }}{% endif %}">← Back to results</a></nav>
+<article>
+  <header class="posting-header">
+    <p class="eyebrow">{% if posting.content_kind == "snippet" %}Fictional source snippet · not a full description{% else %}Fictional full description{% endif %}</p>
+    <p class="employer">{{ posting.employer_name }}</p>
+    <h1>{{ posting.title }}</h1>
+    <p class="lede">A synthetic fixture for local exploration. This is not an available vacancy.</p>
+  </header>
+  <div class="detail-layout">
+    <div class="detail-main">
+      <section class="panel" aria-labelledby="description-title">
+        <h2 id="description-title">Description</h2>
+        <div class="plain-text">{{ posting.description_text }}</div>
+      </section>
+      <section class="panel" aria-labelledby="locations-title">
+        <h2 id="locations-title">Locations &amp; work model</h2>
+        <p class="help">All fixture locations are retained, including locations outside Canada. Unknown means the fixture does not establish the fact.</p>
+        <ul class="fact-list">
+          {% for location in posting.locations %}
+          <li>
+            <h3>{{ location.original_text|default:"Location not stated" }}</h3>
+            <dl class="facts">
+              <div><dt>City</dt><dd>{{ location.city|default:"Unknown" }}</dd></div>
+              <div><dt>Region</dt><dd>{{ location.region|default:"Unknown" }}</dd></div>
+              <div><dt>Country code</dt><dd>{{ location.country_code|default:"Unknown" }}</dd></div>
+              <div><dt>Work model</dt><dd>{{ location.work_model|default:"Unknown"|capfirst }}</dd></div>
+              <div><dt>Fixture location key</dt><dd>{{ location.location_key }}</dd></div>
+            </dl>
+          </li>
+          {% empty %}<li>Location and work model unknown.</li>{% endfor %}
+        </ul>
+      </section>
+      <section class="panel" aria-labelledby="compensation-title">
+        <h2 id="compensation-title">Compensation</h2>
+        <p class="help">Amounts are shown as supplied. No currency conversion, annualization or inferred salary is applied. Predicted amounts are not explicit offers.</p>
+        <ul class="fact-list">
+          {% for amount in posting.compensation %}
+          <li>
+            <h3>{{ amount.basis|capfirst }} compensation</h3>
+            <dl class="facts">
+              <div><dt>Lower amount</dt><dd>{{ amount.lower_amount|default_if_none:"Unknown" }}</dd></div>
+              <div><dt>Upper amount</dt><dd>{{ amount.upper_amount|default_if_none:"Unknown" }}</dd></div>
+              <div><dt>Currency</dt><dd>{{ amount.currency|default:"Unknown" }}</dd></div>
+              <div><dt>Period</dt><dd>{{ amount.period|default:"Unknown" }}</dd></div>
+              <div><dt>Scope</dt><dd>{{ amount.scope_kind|capfirst }}</dd></div>
+              <div><dt>Scope text</dt><dd class="plain-text">{{ amount.scope_text|default:"Not stated" }}</dd></div>
+              {% if amount.location_key %}<div><dt>Fixture location key</dt><dd>{{ amount.location_key }}</dd></div>{% endif %}
+            </dl>
+          </li>
+          {% empty %}<li>Compensation unknown. No amount is supplied by the fixture.</li>{% endfor %}
+        </ul>
+      </section>
+      <section class="panel" aria-labelledby="requirements-title">
+        <h2 id="requirements-title">Seniority &amp; authorization</h2>
+        <dl class="facts">
+          <div><dt>Classified seniority</dt><dd>{{ posting.seniority|default:"Unknown" }}</dd></div>
+          <div><dt>Fixture seniority text</dt><dd class="plain-text">{{ posting.source_seniority_text|default:"Unknown — not stated" }}</dd></div>
+          <div><dt>Work authorization</dt><dd class="plain-text">{{ posting.work_authorization_text|default:"Unknown — not stated" }}</dd></div>
+          <div><dt>Sponsorship</dt><dd class="plain-text">{{ posting.sponsorship_text|default:"Unknown — not stated" }}</dd></div>
+        </dl>
+      </section>
+    </div>
+    <aside class="detail-aside" aria-label="Demo information">
+      <section class="panel application-panel" aria-labelledby="applications-title">
+        <h2 id="applications-title">Applications disabled</h2>
+        <p>This employer and posting are fictional. There is no application destination.</p>
+        <button type="button" disabled>Applications unavailable</button>
+      </section>
+      <section class="panel" aria-labelledby="timestamps-title">
+        <h2 id="timestamps-title">Fixture timeline</h2>
+        <dl class="facts timeline">
+          <div><dt>Fixture observed</dt><dd><time datetime="{{ posting.last_observed_at|date:'c' }}">{{ posting.last_observed_at|date:"Y-m-d H:i T" }}</time></dd></div>
+          <div><dt>Fixture published</dt><dd>{% if posting.source_published_at %}<time datetime="{{ posting.source_published_at|date:'c' }}">{{ posting.source_published_at|date:"Y-m-d H:i T" }}</time>{% else %}Unknown{% endif %}</dd></div>
+          <div><dt>Fixture updated</dt><dd>{% if posting.source_updated_at %}<time datetime="{{ posting.source_updated_at|date:'c' }}">{{ posting.source_updated_at|date:"Y-m-d H:i T" }}</time>{% else %}Unknown{% endif %}</dd></div>
+          <div><dt>Demo snapshot</dt><dd><time datetime="{{ snapshot_at|date:'c' }}">{{ snapshot_at|date:"Y-m-d H:i T" }}</time></dd></div>
+        </dl>
+        <p class="help">These timestamps describe synthetic fixtures, not current vacancy freshness.</p>
+      </section>
+    </aside>
+  </div>
+</article>
+{% endblock %}

@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, private read-only run status, evidence-based role/seniority classification, internal publication eligibility and permission-filtered JSON projection implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
+Status: approved target direction, with local Django/PostgreSQL readiness, network-free synthetic ingestion, private read-only status/search, role/seniority classification, internal publication eligibility, permission-filtered JSON projection and a separate local-only synthetic browser implemented and verified. See [local development](local-development.md) and the [data-model contract](data-model.md). The complete indexer, live adapters, public delivery/search and deployment do not exist; broader modules/flows remain a target design.
 
 ## Approved decisions
 
@@ -12,7 +12,7 @@ Status: approved target direction, with local Django/PostgreSQL readiness, netwo
 | [0004](adr/0004-frontend.md) | Django templates, selective HTMX |
 | [0005](adr/0005-canadian-eligibility.md) | Evidence-based Canadian eligibility |
 | [0006](adr/0006-posting-identity.md) | Separate grouped job identity from source-scoped posting identity; initially singleton groups |
-| [0007](adr/0007-local-development-runtime.md) | Local Django in a host virtual environment; loopback-only PostgreSQL container and separate database identities |
+| [0007](adr/0007-local-development-runtime.md) | Local host Django and loopback-only PostgreSQL; separate identities, including an opt-in synthetic-only view/browser profile |
 | [0008](adr/0008-synthetic-posting-ingestion.md) | Relational posting facts, protected synthetic-only ingestion and per-record checkpoint recovery |
 | [0009](adr/0009-classification-publication-policy.md) | Technical-plus-adjacent roles at any employer, explicit career-level evidence and current per-operation publication eligibility without public delivery |
 
