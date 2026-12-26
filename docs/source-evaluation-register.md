@@ -2,11 +2,11 @@
 
 ## Status and purpose
 
-This is a candidate register, not an approved integration list. **No source is approved or enabled.** Greenhouse, Lever, Ashby and Adzuna have an initial public-documentation evaluation; their employer/feed scope, permissions and operating conditions remain unresolved. The other eight categories remain unverified. Documentation findings are not live-endpoint tests, data licenses or authorization to ingest/discover sources.
+This is a candidate register, not an approved integration list. **No source is approved or enabled.** Official documentation for nine named platforms has been reviewed; three categories without exact repositories/employers remain unverified. Employer/feed/resource scope and operating conditions still need source-specific decisions. Documentation review is not a live-endpoint test or owner approval. An explicit applicable licence, such as the catalogued Job Bank dataset's licence, can establish covered content rights without approving a different resource or access method.
 
 The [product requirements](product-requirements.md), [architecture](architecture.md), [roadmap](roadmap.md) and [ADRs](adr/) define the proposed product baseline. Prefer official APIs and authorized feeds when a source-specific review establishes that they are available and suitable. No source selection is decided here.
 
-See the [initial API and permission evaluation](sources/initial-api-evaluation.md), reviewed 2026-12-24, for evidence, method restrictions, product trade-offs and a conditional first-candidate recommendation. Status IN REVIEW means research has begun, not that access or republication is permitted.
+See the [source API and permission evaluation](sources/initial-api-evaluation.md) for evidence, method restrictions, product trade-offs and a conditional first-candidate recommendation. Greenhouse, Lever, Ashby and Adzuna were reviewed 2026-12-24; the five additional platforms were reviewed 2026-12-25. Status IN REVIEW means research has begun, not that project access or republication is approved.
 
 ## Candidate inventory
 
@@ -17,17 +17,19 @@ Each candidate requires its own completed evaluation record. Platforms may have 
 | Greenhouse | [Job Board API documentation](https://docs.greenhouse.io/job-board.html); exact employer/board not selected | IN REVIEW / NOT APPROVED | [EVAL-GH-01](sources/initial-api-evaluation.md#eval-gh-01--greenhouse): documented public GETs; aggregation/content rights and numeric GET quota unresolved |
 | Lever | [Postings API documentation](https://github.com/lever/postings-api); exact employer/site/region not selected | IN REVIEW / NOT APPROVED | [EVAL-LV-01](sources/initial-api-evaluation.md#eval-lv-01--lever): conditional first technical candidate; no scoped content/access approval or numeric GET quota |
 | Ashby | [Partner guidance](https://developers.ashbyhq.com/docs/integration-partners); no provisioned feed | IN REVIEW / NOT APPROVED | [EVAL-AS-01](sources/initial-api-evaluation.md#eval-as-01--ashby): public Job Postings API aggregation rejected as a method; employer-opt-in partner feed requires approval |
-| Workday | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
-| SmartRecruiters | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
+| Workday | [REST security documentation](https://developer.workday.com/documentation/dan1370797986071/ConceptWorkdayRESTAPISecurity); no employer/tenant/client selected | IN REVIEW / NOT APPROVED | [EVAL-WD-01](sources/initial-api-evaluation.md#eval-wd-01--workday): authorized customer integration/security model; no general aggregation grant, scoped content rights or numeric retrieval budget established |
+| SmartRecruiters | [Posting API](https://developers.smartrecruiters.com/docs/posting-api) and [Job Board API](https://developers.smartrecruiters.com/docs/partners-job-board-api); no customer/partner scope | IN REVIEW / NOT APPROVED | [EVAL-SR-01](sources/initial-api-evaluation.md#eval-sr-01--smartrecruiters): distinct customer and purchased-publication partner routes; incorporated API policy restricts nonendorsed extraction |
 | Adzuna | [API terms](https://developer.adzuna.com/docs/terms_of_service); Canadian search supported in published metadata, no account/plan | IN REVIEW / NOT APPROVED | [EVAL-AD-01](sources/initial-api-evaluation.md#eval-ad-01--adzuna): attributed display use documented; snippet/link, indexing/retention, product and applicable-terms constraints unresolved |
 | Simplify GitHub repositories | No exact repository, branch or path recorded | UNVERIFIED / NOT APPROVED | None recorded |
-| Simplify.jobs | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
+| Simplify.jobs | [Terms](https://simplify.jobs/terms); no authorized source integration | IN REVIEW / NOT APPROVED | [EVAL-SI-01](sources/initial-api-evaluation.md#eval-si-01--simplifyjobs): automated collection/index/database use needs required authorization; user MCP integration is not a bulk-source licence |
 | Jobright GitHub repositories | No exact repository, branch or path recorded | UNVERIFIED / NOT APPROVED | None recorded |
-| Jobright.ai | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
-| Canada Job Bank | Not recorded; unverified | UNVERIFIED / NOT APPROVED | None recorded |
+| Jobright.ai | [Service terms](https://jobright.ai/legal/service); no authorized job-data route | IN REVIEW / NOT APPROVED | [EVAL-JR-01](sources/initial-api-evaluation.md#eval-jr-01--jobrightai): automated access, systematic collection and redistribution restrictions; no approved feed established |
+| Canada Job Bank | [XML-feed route](https://www.jobbank.gc.ca/network) and [monthly dataset catalog](https://open.canada.ca/data/en/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072); no feed access or exact CSV selected | IN REVIEW / NOT APPROVED | [EVAL-JB-01](sources/initial-api-evaluation.md#eval-jb-01--canada-job-bank): request-based XML feed differs from catalogued OGL-Canada data; licensed dataset's schema/current-job fit and resource approval remain unresolved |
 | Individual employer career pages | No exact employer, domain or page recorded | UNVERIFIED / NOT APPROVED | None recorded |
 
 A GitHub repository and its associated website are distinct candidates. A repository license does not automatically license linked job postings, copied descriptions, employer trademarks or external websites. Access to a public page, an unauthenticated endpoint or a link in a repository does not establish permission to ingest, store or republish its content.
+
+Job Bank's catalogued monthly dataset carries an explicit Open Government Licence–Canada reuse grant, subject to attribution, conditions and exclusions. Covered licensed use does not inherently require a new provider letter. The licence is not blanket permission to harvest Job Bank's website or XML feed, and the monthly dataset is not yet established as a live/full-description job source.
 
 ## Per-source evaluation template
 
