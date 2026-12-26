@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: product baseline with separately approved local runtime, synthetic persistence and technical-plus-adjacent classification implemented. Internal publication eligibility is assessed, but no public delivery/search or live ingestion/deployment exists. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization.
+Status: product baseline with separately approved local runtime, synthetic persistence/private search and technical-plus-adjacent classification implemented. Internal publication eligibility is assessed, but no public delivery/search or live ingestion/deployment exists. The private synthetic-search CLI exercises only a local subset of FR-09, not public relevance/filter acceptance. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization.
 
 ## Purpose and users
 
