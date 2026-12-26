@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion, technical-plus-adjacent classification and private synthetic-only PostgreSQL search. Readiness, protected migrations, original fixtures, checkpoint recovery, private run status/search, internal eligibility and permission-filtered JSON projection are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
+The owner selected **host Python in a virtual environment, with PostgreSQL in Docker**, then approved source-neutral persistence, network-free synthetic ingestion, classification, private synthetic PostgreSQL search and a separate local-only synthetic browser. Readiness, protected migrations, original fixtures, checkpoint recovery, private run status/search, internal eligibility, permission-filtered JSON projection and the browser are implemented. No live source, public posting/search route, account feature or deployment is implemented or approved.
 
 Use only disposable local development data. The database port is bound to `127.0.0.1`; run Django on `127.0.0.1` too. These settings intentionally do not configure TLS, production serving, authentication, private remote administration or backups. Do not use this environment for live-source content, personal data, shared hosting or public exposure. Those require the existing security gates and separate approval.
 
@@ -49,9 +49,10 @@ $env:JOBINDEX_POSTGRES_PASSWORD = New-LocalSecret
 $env:JOBINDEX_MIGRATION_PASSWORD = New-LocalSecret
 $env:JOBINDEX_DB_PASSWORD = New-LocalSecret
 $env:JOBINDEX_INGEST_PASSWORD = New-LocalSecret
+$env:JOBINDEX_DEMO_PASSWORD = New-LocalSecret
 ```
 
-Every Django profile requires `DJANGO_SECRET_KEY` and only its own database password: runtime `JOBINDEX_DB_PASSWORD`, migration `JOBINDEX_MIGRATION_PASSWORD`, ingestion `JOBINDEX_INGEST_PASSWORD`. Missing required values fail startup. Compose requires all four database passwords, including `JOBINDEX_POSTGRES_PASSWORD`. `JOBINDEX_DB_PORT` defaults to 55432 and is shared by Django/Compose. Application profiles use fixed database `jobindex_dev`; tests use explicitly disposable `jobindex_test`.
+Every Django profile requires `DJANGO_SECRET_KEY` and only its own database password: runtime `JOBINDEX_DB_PASSWORD`, migration `JOBINDEX_MIGRATION_PASSWORD`, ingestion `JOBINDEX_INGEST_PASSWORD`, opt-in browser `JOBINDEX_DEMO_PASSWORD`. Missing required values fail startup. Compose requires the original four database passwords, including `JOBINDEX_POSTGRES_PASSWORD`; the demo password is passed only to its explicit role-setup process. `JOBINDEX_DB_PORT` defaults to 55432 and is shared by Django/Compose. Application profiles use fixed database `jobindex_dev`; tests use explicitly disposable `jobindex_test`.
 
 Secrets are session-local, not persisted by the project. Keep the original database credentials in an appropriate private password store if retaining the volume across sessions. **Do not regenerate credentials against an existing volume and expect rotation:** official image initialization runs only on an empty data directory. Updating environment values does not change existing role passwords or apply edited initialization SQL. Changing existing credentials/permissions needs an explicit database change; a destructive volume reset is not an automatic repair.
 
@@ -71,21 +72,23 @@ if ($LASTEXITCODE -ne 0) { throw "Additive ingestion-role initialization failed"
 
 function Invoke-JobindexCapability {
     param(
-        [ValidateSet("runtime", "migrate", "ingest")][string]$Capability,
+        [ValidateSet("runtime", "migrate", "ingest", "demo")][string]$Capability,
         [string[]]$DjangoArguments
     )
     $profiles = @{
         runtime = "jobindex.settings"
         migrate = "jobindex.settings_migrate"
         ingest = "jobindex.settings_ingest"
+        demo = "jobindex.settings_demo"
     }
     $passwordNames = @{
         runtime = "JOBINDEX_DB_PASSWORD"
         migrate = "JOBINDEX_MIGRATION_PASSWORD"
         ingest = "JOBINDEX_INGEST_PASSWORD"
+        demo = "JOBINDEX_DEMO_PASSWORD"
     }
     $hidden = @{}
-    foreach ($name in "JOBINDEX_POSTGRES_PASSWORD", "JOBINDEX_MIGRATION_PASSWORD", "JOBINDEX_DB_PASSWORD", "JOBINDEX_INGEST_PASSWORD") {
+    foreach ($name in "JOBINDEX_POSTGRES_PASSWORD", "JOBINDEX_MIGRATION_PASSWORD", "JOBINDEX_DB_PASSWORD", "JOBINDEX_INGEST_PASSWORD", "JOBINDEX_DEMO_PASSWORD") {
         if ($name -ne $passwordNames[$Capability]) {
             $hidden[$name] = [Environment]::GetEnvironmentVariable($name)
             [Environment]::SetEnvironmentVariable($name, $null, "Process")
@@ -105,7 +108,7 @@ Invoke-JobindexCapability migrate @("migrate", "--noinput")
 Invoke-JobindexCapability migrate @("bootstrap_synthetic")
 ```
 
-The launcher temporarily removes all other database passwords from each Django child's environment and restores the control shell afterward. Keep it defined in this session for the commands below and the [fixture demonstration](data-model.md#implemented-synthetic-ingestion-path). The web process must not inherit bootstrap/migration/ingestion passwords. WSGI additionally refuses either privileged command profile; routine ingestion rejects the migration identity outside the test database.
+The launcher temporarily removes all other database passwords from each Django child's environment and restores the control shell afterward. Keep it defined in this session for the commands below and the [fixture demonstration](data-model.md#implemented-synthetic-ingestion-path). Normal WSGI refuses privileged/demo profiles; demo WSGI requires its own profile and refuses inherited bootstrap/migration/ingestion/runtime passwords. Routine ingestion rejects the migration identity outside the test database.
 
 Bootstrap creates only the fixed enabled original-fixture scope, not a source permission approval. A matching enabled scope is reused; a paused/mismatched scope fails without being repaired or reenabled. Operator pause checks occur at record boundaries. Do not change the immutable scope identity or insert fake live permission approvals to bypass the source gate.
 
@@ -169,9 +172,31 @@ Only the exact enabled original-fixture scope is accepted. Results require curre
 
 Like private status, this requires actual `jobindex_ingest` (or migrator only on disposable `jobindex_test`) and uses one repeatable-read/read-only snapshot; no row/advisory lock or write. The runtime and development migration identities are refused. The command adds no database grants, schema objects or persisted index. Its limit bounds returned rows, not query work; the existing three-second statement timeout still applies. Synthetic publication/projection remains denied, and public search/relevance/filter, source rights, delivery and deployment gates remain open.
 
+## Browse the original synthetic postings locally
+
+This is a **separate, opt-in local demo**, not a public search service or a change to the normal readiness server. Use the capability launcher above; direct launch from a shell containing other database passwords is deliberately refused. For a retained volume, keep the existing demo role's original password. Generate a new `JOBINDEX_DEMO_PASSWORD` with `New-LocalSecret` only when creating a missing role; the script never rotates a password.
+
+After the schema/scope setup, run in the same PowerShell session:
+
+```powershell
+if (-not $env:JOBINDEX_DEMO_PASSWORD) { throw "Supply the demo role's original password, or a new value for a new role" }
+Invoke-JobindexCapability migrate @("migrate", "--noinput")
+docker compose exec -T -e JOBINDEX_DEMO_PASSWORD db psql -U postgres -d jobindex_dev -f /opt/jobindex/003-synthetic-demo-role.sql
+if ($LASTEXITCODE -ne 0) { throw "Opt-in synthetic-demo role setup failed" }
+Invoke-JobindexCapability ingest @("ingest_synthetic", "original-baseline.json", "--run-key", "browser-baseline")
+Invoke-JobindexCapability demo @("run_synthetic_demo", "--port", "8001")
+```
+
+Open **<http://127.0.0.1:8001/>**. Browse the eligible fictional roles, search `telemetry` or `orchard`, and open a result. On fresh baseline data, Aurora and Cedar are eligible; Drift remains hidden. Results/detail preserve locations, exact compensation, predicted/snippet labels and unknowns; no application is actionable. Back navigation retains the search. At most 20 results are shown with a truthful refinement notice when more match, not a total or pagination token. See the [read-model/search contract](data-model.md#local-only-synthetic-browser-read-model).
+
+`run_synthetic_demo` binds only `127.0.0.1`, has no alternate-address option or autoreloader, and stops with Ctrl+C. Separate settings, WSGI and URL configuration never mount these pages in `jobindex.settings`. The demo identity can select only `postings_synthetic_demo`, not raw posting/registry/authorization/run tables or migration history; it has no write/DDL/sequence/role capability even if its read-only default is disabled. The mounted `003` SQL is outside automatic initialization and must run **after** migrations. If this view migration is reversed/reapplied, rerun the opt-in role script to grant the replacement view.
+
+The local server checks actual loopback peers and localhost/127.0.0.1 Host, ignores forwarded identity headers, escapes source/query text, loads only its own CSS, permits GET/HEAD and sets `no-store`/restrictive CSP. Missing/hidden detail is 404, invalid queries are 400 and database failure is generic 503. Pausing the synthetic scope hides every view row on later requests without disclosing private operational metadata. These are not authentication or a remote-operation design. Browser history contains query URLs; enter no personal/secret text. No live-source rights, public delivery, TLS, deployment or representative relevance/performance is established.
+
+
 ## Database privilege boundary
 
-The initialization SQL creates:
+The local SQL scripts create the following identities; the demo role is explicit opt-in after migration, not ordinary database initialization:
 
 | Identity | Purpose | Effective scope |
 | --- | --- | --- |
@@ -179,8 +204,9 @@ The initialization SQL creates:
 | `jobindex_migrator` | Protected migrations and synthetic registry bootstrap | Owns application schema; no superuser, role/database creation, replication or RLS bypass. Fixture service, status and search commands accept this identity only on `jobindex_test`. |
 | `jobindex_runtime` | Readiness web process | Connect/schema usage and migration-history SELECT; read-only transaction default; no private posting/registry/run reads, object creation or migration membership |
 | `jobindex_ingest` | Sequential original-fixture ingestion and private status/search CLIs | Registry/authorization/migration metadata SELECT; CRUD on job/run/posting/location/compensation and necessary sequences; no registry/permission writes, DDL or role elevation |
+| `jobindex_demo` | Separate loopback-only fictional search/detail browser | Application-object SELECT only on the synthetic security-barrier view; read-only transaction default; no raw/history/sequence/write/DDL/role access |
 
-Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. Classification/publication assessment and run status add no migration or database grant. There is no blanket future-table SELECT grant. See ADRs [0008](adr/0008-synthetic-posting-ingestion.md)/[0009](adr/0009-classification-publication-policy.md) and the [data contract](data-model.md).
+Migrations create seven posting-domain tables and enforce categorical/identity/observation/salary constraints, immutable scope identity and authorization revisions, plus same-posting salary/location ownership. The browser adds a security-barrier view and unmanaged read model, not another writable table. Classification/publication assessment and run status add no migration or database grant. There is no blanket future-table SELECT grant. See ADRs [0007](adr/0007-local-development-runtime.md#owner-approved-local-synthetic-browser-extension), [0008](adr/0008-synthetic-posting-ingestion.md), [0009](adr/0009-classification-publication-policy.md) and the [data contract](data-model.md).
 
 The ingestion identity covers the **whole disposable synthetic dataset**, not separately protected live-source rows. No RLS, live-adapter authorization/acceptance path, worker egress sandbox or personal-data isolation assessment is implemented. The internal publication assessment does not grant database/public access or authorize retrieval. All live scopes are still refused by ingestion regardless of approval metadata. Do not introduce live/personal data into this environment.
 
@@ -344,6 +370,27 @@ This proves a private original-data diagnostic, not an operated search service, 
 
 Documentation verification rendered all 22 Markdown files and resolved all 200 local links/fragments. All 10 PowerShell fences parsed without syntax errors; the actual documented capability launcher and new four-command search recipe executed successfully against the owned database. The bounded 72-file scan found no private workstation paths, high-confidence credential/transient-URL patterns or generated credential values; it is not a full security audit. Only the assistant-owned search-smoke container/network/volume were then removed, and generated credential maps cleared. No temporary repository script, downloaded source data or credentials were retained.
 
+### Local synthetic-browser verification
+
+Verified 2026-12-26 UTC on `feat/synthetic-browser`, based on the private-search branch in [PR #7](https://github.com/AlmisAli/jobindex/pull/7). The owner explicitly selected a separate read-only demo role/view rather than a database-free viewer. Another uniquely named assistant-owned PostgreSQL 18.7 Compose project used unused loopback ports, in-memory independent credentials and capability-filtered children; no live posting was fetched.
+
+| Check | Actual result |
+| --- | --- |
+| Complete PostgreSQL suite and schema | 96 discovered, 95 passed, one Windows symlink-privilege skip. Seven new database regressions cover fixed original-scope/eligibility/provenance/singleton predicates, lifecycle changes, minimized nested fields/decimal precision/foreign locations, child bounds and concurrent read-only snapshot/restoration. `makemigrations --check --dry-run --noinput`: no changes; demo `check`: no issues. |
+| Actual browser | Chromium rendered and exercised browse, keyboard-submitted search, result/detail and query-preserving back navigation. Desktop 1280px and mobile 390px surfaces were inspected with screenshots; no horizontal overflow. Full description/snippet, unknowns, disabled applications, exact CAD/USD amounts, predicted basis and Boston location remained honest. |
+| Bounds and safe text | Actual ingestion accepted 21 additional original probe records. Browser showed 20 matching cards plus refinement indication. HTML/script/image-looking body and query text remained literal: no active script/image/frame elements or execution. The inspected browser request log contained only this loopback origin. |
+| Actual database grants/denials | Demo's only public-schema application grant was SELECT on the synthetic view; read-only default on. With that default turned off, seven raw-table reads, migration history, raw writes, sequence use, DDL, role assumption/elevation remained denied. View update was non-updatable and had no UPDATE privilege. Normal runtime and ingestion could not select the view; demo could not connect to maintenance/test databases. |
+| Separate serving and credentials | Actual listener was `127.0.0.1`; non-demo command profiles, normal WSGI with demo profile, missing demo/application secrets and inherited ingestion password were refused. A direct nonloopback WSGI peer with forged forwarded loopback was refused; HTTP unapproved Host was 403 and forwarded Host/peer headers were ignored. |
+| Actual HTTP/lifecycle | GET/HEAD search/detail/CSS were 200/non-cacheable with CSP/nosniff; POST/PUT/DELETE/OPTIONS were 405. Overlong/NUL/invalid-UTF-8 query returned 400, missing/out-of-range/hidden IDs 404. Actual replacement, invalidation/recovery, closure/reopen and registry pause/re-enable changed later browser/detail availability. |
+| View/role lifecycle | View migration reversed and reapplied on populated data. Demo was unavailable until the explicit view grant was reapplied, then recovered. Reapplying with a different candidate secret preserved the original working role password. |
+| Outage and normal-runtime compatibility | Stopping only the owned database produced a generic non-cacheable browser 503 in about 2.1 seconds; restarting the same volume restored browser results without app restart. A separate actual normal-runtime WSGI server kept readiness 200, root/detail 404 and no private-view grant. |
+| Existing contracts | Actual private CLI retained its minimized ranked output/limit sentinel. Valid-field synthetic projection still denied `scope_not_live` with no payload; development authorization count remained zero. |
+
+This is not live-source permission/row isolation, a public search/detail API, a general source-HTML sanitizer, remote authentication, immediate cancellation of in-flight snapshots, representative relevance/latency, production serving/TLS or deployment acceptance. No source URL/application was requested. Browser/role/failure orchestration is throwaway, not a shipped fault flag or script.
+
+
+Documentation verification rendered all 22 Markdown files and resolved 206 local links/fragments; all 11 PowerShell fences parsed. The actual documented launcher checked all four capabilities and restored the control shell's credentials, then the browser recipe migrated, applied the opt-in grant, replayed the fixture and served HTTP 200 on an unused loopback port. The bounded 88-file path/credential/transient-URL scan and generated-secret-value scan found no matches; neither is a full security audit. The owned browser, HTTP/process trees and Compose container/network/volume were removed, and generated credential maps cleared. User/default projects were not targeted; no temporary repository script, downloaded source data or secret file was retained.
+
 ## Feature issue brief — not created on GitHub
 
 - **Title:** Run host Django against loopback-only containerized PostgreSQL.
@@ -394,3 +441,10 @@ Documentation verification rendered all 22 Markdown files and resolved all 200 l
 - **Acceptance/security:** Prove title/employer/description matching and ranking, term/punctuation boundaries, ties/limits, eligibility/state transitions, scope/capability isolation, nonmutation and bounded errors with real PostgreSQL and the actual CLI. Existing publication/projection must continue to deny synthetic rows. Query text and private run/permission/body fields are not returned.
 - **Non-goals:** Live-source indexing, a persisted search vector/GIN index, relevance/performance targets, scheduling, structured filters, public web/API/links/rendering or deployment. Those retain their existing approval gates.
 - **Verification plan and AI disclosure:** A delegated AI writes isolated behavioral tests; the coordinating AI owns the command, integration, real disposable PostgreSQL CLI/capability/outage smoke, full suite and documentation checks. Report actual outcomes after execution; no independent human acceptance or issue number is implied.
+
+## Local synthetic browser feature brief — no GitHub issue created
+
+- **Owner decision:** Continue with a local browser search/results/detail experience; use a separately approved read-only PostgreSQL demo role and synthetic-only view, not a database-free viewer or ingestion credentials in WSGI.
+- **Scope:** Separate loopback-only server/profile/routes, opt-in view-only grant, current original-fixture browse/search/detail, shared PostgreSQL full-text ranking, escaped Django templates and local responsive CSS. Explicit fictional notices, honest snippet/unknown/salary/location/observation facts and no actionable applications. Normal runtime and live-only publication checks remain unchanged.
+- **Acceptance and security:** Exercise the actual browser, real demo-role grants/denials, search/detail state changes, no-source/no-outbound behavior, safe rendering, input/method/Host/peer boundaries, startup-secret isolation and bounded database failure/recovery. Preserve private CLI semantics and all existing behavioral regressions. No live source, public API, accounts, scheduler, relevance/performance target or deployment.
+- **Traceability and AI disclosure:** FR-04/05/08/17 and SEC-002/003/012/013/018/022 inform this original-data demonstration, not completion of public/live gates. Delegated AI authors the presentation/shared-search slice and database-boundary regressions; the coordinating AI owns access/schema/runtime integration, actual browser/capability verification and documentation. The owner retains review and merging.

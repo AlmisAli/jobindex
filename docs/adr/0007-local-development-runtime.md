@@ -33,4 +33,13 @@ The local `/health/ready/` endpoint executes a database query. It permits GET/HE
 
 Verify fresh initialization, actual runtime identity and denied privileged operations, real HTTP readiness, database outage/recovery, absent-secret startup refusal and dependency integrity/advisories. Evidence and limitations are recorded in [executed local verification](../local-development.md#executed-verification). No public deployment, production security assessment or indexer benchmark is implied.
 
+## Owner-approved local synthetic browser extension
+
+The owner subsequently selected a **separate read-only PostgreSQL demo role**, rather than a database-free fixture viewer. This extends the local layout, not the public delivery design: an opt-in `jobindex_demo` identity selects only the migration-owned `postings_synthetic_demo` security-barrier view. That view exposes minimized original-fixture facts for the exact enabled synthetic scope and current eligibility/observation policy, never live scopes, raw tables or permission records.
+
+Use separate demo settings, WSGI, URL configuration and a development command fixed to `127.0.0.1`. The demo child receives only its own database password and application secret; peer/Host checks do not trust forwarded headers. Templates display escaped text and explicit fictional/local-only notices, without active application links or outbound resources. Every request is non-cacheable. The normal runtime remains readiness-only with no posting/view grant; synthetic publication/projection remains denied.
+
+The role is explicitly initialized after migrations, on either a fresh or retained disposable volume, without rotating an existing password. This is not authenticated remote administration, a live-source permission, an operated/public server, deployment approval or production isolation. See the [browser recipe and contract](../local-development.md#browse-the-original-synthetic-postings-locally).
+
+
 Previous: [ADR 0006](0006-posting-identity.md). Next: [ADR 0008](0008-synthetic-posting-ingestion.md). Return to [architecture](../architecture.md).

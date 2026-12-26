@@ -1,12 +1,12 @@
 """Search original synthetic facts privately; never authorize public publication."""
 import json
 
-from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Exists, F, OuterRef
 
 from postings.models import SourcePosting, SourceScope
+from postings.search import ranked_matches
 from postings.validation import FixtureError, POLICY_VERSION, text
 
 
@@ -71,14 +71,7 @@ class Command(BaseCommand):
                     latest_valid_run__outcome__in=("succeeded", "partial"),
                     latest_valid_run__observed_at=F("last_observed_at"),
                 ).filter(~Exists(other_contribution))
-                # SQL parameters carry query text; plain search has no user tsquery syntax.
-                query = SearchQuery(query_text, search_type="plain", config="simple")
-                vector = (SearchVector("title", weight="A", config="simple")
-                          + SearchVector("employer_name", weight="B", config="simple")
-                          + SearchVector("description_text", weight="C", config="simple"))
-                rows = list(candidates.alias(search_vector=vector).filter(search_vector=query)
-                            .annotate(rank=SearchRank(vector, query))
-                            .order_by("-rank", "pk")
+                rows = list(ranked_matches(candidates, query_text)
                             .values("id", *_RESULT_FIELDS)[:limit + 1])
                 has_more = len(rows) > limit
                 rows = rows[:limit]

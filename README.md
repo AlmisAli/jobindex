@@ -2,7 +2,7 @@
 
 A planned multi-source job search engine and indexer for Canadian technology jobs: internships, new-graduate positions and experienced roles.
 
-**Status: local PostgreSQL persistence, network-free synthetic ingestion, private read-only run status/search and evidence-based role/seniority classification are implemented.** Internal publication eligibility and permission-filtered JSON projection check current permissions, freshness, fields and attribution without exposing a public route. Private search matches only original synthetic facts; it does not approve them for publication. Live adapters, public search, accounts and deployment are not implemented. No live source is approved or enabled.
+**Status: local PostgreSQL persistence, network-free synthetic ingestion, private read-only run status/search, role/seniority classification and a local-only synthetic browser are implemented.** The browser uses a separate view-only database identity; fictional jobs are never presented as real vacancies. Internal publication eligibility and permission-filtered JSON projection remain live-only and deny synthetic publication. Live adapters, public search, accounts and deployment are not implemented. No live source is approved or enabled.
 
 ## Product direction
 
@@ -42,7 +42,7 @@ This implements a limited local subset, not the complete architecture or product
 | [Source API and permission evaluation](docs/sources/initial-api-evaluation.md) | Nine platforms' access restrictions, partner routes, dataset-specific licence evidence and conditional recommendation |
 | [Development workflow](docs/development-workflow.md) | Issues, branches, approval rules, PRs and AI disclosure |
 
-Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path), inspect their [committed run status](docs/local-development.md#inspect-committed-synthetic-run-status) and [search them privately](docs/local-development.md#search-original-synthetic-postings-privately). The [internal projection contract](docs/data-model.md#internal-permission-filtered-projection) defines minimized representations, not permission to publish synthetic data or bypass delivery-time checks. Public search/API contracts and deployment need separate approved designs.
+Start with [local development](docs/local-development.md) for protected migrations, capability-specific commands and `GET /health/ready/`. Then run the [original synthetic fixtures](docs/data-model.md#implemented-synthetic-ingestion-path), inspect their [committed run status](docs/local-development.md#inspect-committed-synthetic-run-status), [search them privately](docs/local-development.md#search-original-synthetic-postings-privately) or [open the separate local browser](docs/local-development.md#browse-the-original-synthetic-postings-locally). The normal runtime remains readiness-only. The [internal projection contract](docs/data-model.md#internal-permission-filtered-projection) is not permission to publish synthetic data or bypass delivery-time checks. Public search/API contracts and deployment need separate approved designs.
 
 ## Development and review
 
@@ -52,6 +52,6 @@ The repository is intended to be public. Do not add secrets, personal informatio
 
 ## AI assistance
 
-Documentation, research and implementation were prepared with AI coding assistance. Delegated agents authored schema, ingestion and classification/publication-policy slices; the coordinating assistant integrated them, reviewed boundary errors and exercised actual PostgreSQL, CLI, process-interruption, privilege, policy and HTTP scenarios. AI review and passing checks are not human feature acceptance or source authorization. The owner retains final authority and PR merging; review status belongs in the associated feature/PR.
+Documentation, research and implementation were prepared with AI coding assistance. Delegated agents authored schema, ingestion, classification/publication-policy, browser presentation/shared-search and database-boundary regression slices; the coordinating assistant integrated them, reviewed boundary errors and exercised actual PostgreSQL, CLI, browser, process-interruption, privilege, policy and HTTP scenarios. AI review and passing checks are not human feature acceptance or source authorization. The owner retains final authority and PR merging; review status belongs in the associated feature/PR.
 
 The local instructions identify the exercised controls and their limits. No live-source authorization, full security assessment, production-readiness claim or indexer performance benchmark is implied.

@@ -1,0 +1,52 @@
+{% extends "postings/demo/base.html" %}
+{% block title %}Explore fictional tech roles{% endblock %}
+{% block content %}
+<section class="intro" aria-labelledby="page-title">
+  <p class="eyebrow">A small, fictional collection</p>
+  <h1 id="page-title">Explore tech roles.<br>Without the live listings.</h1>
+  <p class="lede">Browse original synthetic postings eligible for this Canadian tech demo. Details retain the fixture's locations, compensation and unknowns.</p>
+</section>
+<form class="search-form" method="get" action="{% url 'synthetic-search' %}" role="search">
+  <label for="query">Search fictional postings</label>
+  <div class="search-controls">
+    <input id="query" name="q" type="search" value="{{ query }}" maxlength="256" placeholder="Try a title, employer or skill" aria-describedby="search-help">
+    <button type="submit">Search roles</button>
+  </div>
+  <p id="search-help" class="help">All search terms are required. Search covers titles, employers and descriptions. Leave blank to browse.</p>
+</form>
+<section class="results" aria-labelledby="results-title">
+  <div class="section-heading">
+    <h2 id="results-title">{% if query.strip %}Search results{% else %}Browse postings{% endif %}</h2>
+    <span class="muted">{{ postings|length }} shown{% if has_more %} · more available{% endif %}</span>
+  </div>
+  {% if has_more %}
+  <p class="refine" role="status">Showing the first 20 matches, not all results. Refine your search to narrow the collection.</p>
+  {% endif %}
+  {% if postings %}
+  <ul class="result-list">
+    {% for posting in postings %}
+    <li>
+      <article class="result-card">
+        <p class="employer">{{ posting.employer_name }}</p>
+        <h3><a href="{% url 'synthetic-detail' posting.posting_id %}{% if query.strip %}?q={{ query|urlencode }}{% endif %}">{{ posting.title }}</a></h3>
+        <div class="tags"><span>{% if posting.content_kind == "snippet" %}Snippet only{% else %}Full description{% endif %}</span><span>Seniority: {{ posting.seniority|default:"Unknown" }}</span></div>
+        <p class="snippet">{{ posting.description_text|truncatechars:260 }}</p>
+        <ul class="location-summary" aria-label="Fixture locations">
+          {% for location in posting.locations %}
+          <li>{{ location.original_text|default:"Location not stated" }} <span class="muted">· {{ location.work_model|default:"unknown" }}</span></li>
+          {% empty %}<li>Location unknown</li>{% endfor %}
+        </ul>
+        <p class="observation">Fixture observed: <time datetime="{{ posting.last_observed_at|date:'c' }}">{{ posting.last_observed_at|date:"Y-m-d H:i T" }}</time></p>
+      </article>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <h3>No fictional postings found</h3>
+    <p>Try fewer search terms or <a href="{% url 'synthetic-search' %}">browse the collection</a>. Only currently eligible synthetic fixture rows appear here.</p>
+  </div>
+  {% endif %}
+  <p class="snapshot">Demo snapshot: <time datetime="{{ snapshot_at|date:'c' }}">{{ snapshot_at|date:"Y-m-d H:i T" }}</time>. Fixture observation times describe synthetic data, not current vacancy freshness.</p>
+</section>
+{% endblock %}
