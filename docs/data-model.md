@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Status: **source-neutral relational schema, network-free synthetic ingestion, private read-only run status and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md). Internal publication eligibility and permission-filtered JSON projection exist; actual public delivery, live adapters, search, scheduling and deployment remain unimplemented.
+Status: **source-neutral relational schema, network-free synthetic ingestion, private run status/search and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md) and separately approved the private synthetic-search CLI. Internal publication eligibility and permission-filtered JSON projection exist; actual public delivery/search, live adapters, scheduling and deployment remain unimplemented.
 
 This contract describes one shared representation and its original-fixture-only demonstration. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). It does not select Lever or another provider, reduce the target product scope, or complete the authorized-source M1 acceptance gate.
 
@@ -244,6 +244,22 @@ This is stored progress, **not a worker heartbeat, health check or recovery deci
 
 The existing ingestion credential still has its previous dataset write privileges: a read-only command transaction is not a new read-only database role. No grants, HTTP surface, scheduler, live-source authority or operated monitoring service are added.
 
+### Private synthetic full-text search
+
+`synthetic_search QUERY [--limit N]` is an original-data diagnostic, not a public publication/search path. It searches only the enabled `synthetic:canada-tech:v1` scope with `kind=synthetic`, `provider=original-fixture`, `tenant=local-demo` and null region. A missing, paused or mismatched scope is refused; no caller can select another scope. It does not bootstrap, approve, repair or enable anything.
+
+| Contract | Behavior |
+| --- | --- |
+| Query | Nonblank, UTF-8-encodable text without NUL, at most 256 characters. PostgreSQL `plainto_tsquery` with `simple` configuration requires all parsed terms. Case folds lexemes; punctuation follows PostgreSQL's parser. Quotes, `OR`, `-` and SQL-looking text are not accepted as tsquery/web operators. No stemming, accent folding, fuzzy/prefix/synonym search or location/salary filters. A query with no lexemes returns no matches, never all rows. |
+| Search and order | Build weighted vectors from title A, employer B and description C at read time; PostgreSQL default rank weights D/C/B/A are 0.1/0.2/0.4/1.0. Sort rank descending, posting ID ascending. This defines the private demonstration's ordering, not an approved public relevance policy. No stored vector, GIN index, migration, cache or performance target. |
+| Inclusion | Persisted current-policy facts must be valid/open, Canadian-eligible and role-included. Unknown/conflicting seniority alone is allowed. Require a singleton job across all scopes and latest valid run in the same scope, succeeded/partial, with observation equal to last observation and not in the future. Do not infer closure from absence, expiry from age or source health from run state. |
+| Result bound | Integer `--limit` 1–100, default 20. Read at most N+1 result rows, return top N and truthful `has_more`. No offset/cursor paging or total count; `has_more` is not a continuation token. Database work remains under the existing three-second statement timeout; output limits do not bound rows scanned/sorted. |
+| JSON | `synthetic: true`, fixed `scope_key`, database `snapshot_at`, `results` and `has_more`. Each result contains only `posting_id`, `external_id`, title, employer, content kind, seniority and numerical rank. No description body, URLs, run keys/digests, evidence, authorization metadata or query echo. Text is untrusted plain data, not HTML or terminal markup. |
+| Access and consistency | Same actual ingest/test-only migration identity boundary as private status; PostgreSQL repeatable-read/read-only transaction, no outer transaction, no producer/advisory lock. Matching/ranking/selection use one snapshot of current facts, without a separate index to go stale. Later calls see committed content, invalidation, closure and pause changes; in-flight snapshots do not cancel on concurrent changes. |
+| Errors | Developer-controlled query/limit, scope/identity/transaction/PostgreSQL and database-unavailable codes. No partial JSON, copied input, SQL or connection diagnostics. No write, run resume, observation refresh or transaction-mode leak. |
+
+The public evaluator/projection still **denies every synthetic posting**. This private command deliberately uses the existing persisted geographic/role/validation/open-state facts without calling that live-only evaluator or inventing authorization metadata. It does not prove live rights, public index/display field permission, freshness policy, real-source quality or candidate-facing filter/relevance semantics. See the [local recipe](local-development.md#search-original-synthetic-postings-privately) and [approved feature brief](local-development.md#private-synthetic-search-feature-brief--no-github-issue-created).
+
 ### Behavioral acceptance examples and coverage boundaries
 
 PostgreSQL regressions and actual CLI/process-death/policy scenarios exercise the synthetic invariants below. Fictional future-live policy metadata is constructed only in disposable test/smoke transactions, not bootstrapped as real approval. Live withdrawal/removal and public search/detail/API enforcement remain future gates, not executed outcomes. Use controlled T1 < T2 < T3; synthetic rows stay nonpublic.
@@ -285,7 +301,7 @@ The configured ingestion identity reads registry/authorization metadata and muta
 
 The owner approved executable synthetic ingestion and then technical-plus-adjacent classification; local implementation and actual PostgreSQL/CLI evidence are recorded in [local development](local-development.md#executed-verification) and ADRs 0008–0009. Before live work still require scoped rights, approved examples, reviewed grants/network isolation, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention/removal and ingestion gates. Before public work additionally require representative selection for multisource groups, actual safe field projections/attribution rendering, search consistency/grants and delivery-time enforcement of the eligibility assessment.
 
-No live permission, real-source classifier quality, deduplication policy, scheduler, deployment, search ranking or completed public delivery contract is inferred from synthetic persistence or fictional policy metadata.
+No live permission, real-source classifier quality, deduplication policy, scheduler, deployment, public search-ranking policy or completed public delivery contract is inferred from synthetic persistence, private search or fictional policy metadata.
 
 ## Historical design issue brief — not created on GitHub
 

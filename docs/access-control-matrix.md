@@ -12,6 +12,8 @@ The internal [publication eligibility assessment](data-model.md#internal-publica
 
 The private [synthetic run-status command](data-model.md#private-operational-status) reuses actual `jobindex_ingest`, with the same `jobindex_migrator` exception only on `jobindex_test`. It opens a read-only transaction and returns bounded committed metadata for one fixed synthetic scope; it adds no database grant, read-only role or HTTP capability. The ingestion credential still has its previous write privileges outside that transaction. Runtime and normal-development migration identities cannot use the command to read private tables.
 
+The private [synthetic-search CLI](data-model.md#private-synthetic-full-text-search) uses the same ingest/test-only migration boundary in a read-only snapshot, returning minimized original-data summaries for the exact enabled synthetic scope. It does not reuse synthetic results as public publication approval or grant the web process private-table access. Existing write privileges outside the command are unchanged; no new role, grant, source authority or remote operator path is added.
+
 ### Permission notation
 
 - **Read published**: approved public job fields only, including approved attribution/freshness metadata; no raw source payloads or internal state.
