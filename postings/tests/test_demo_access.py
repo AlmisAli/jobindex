@@ -99,6 +99,7 @@ class SyntheticDemoAccessTests(TransactionTestCase):
             with self.subTest(field=field):
                 SourcePosting.objects.filter(scope=self.scope).delete()
                 IngestionRun.objects.filter(scope=self.scope).delete()
+                Job.objects.filter(created_scope=self.scope).delete()
                 self.scope.delete()
                 self.scope = SourceScope.objects.create(**(identity | {field: value}))
                 self.posting.pk = None

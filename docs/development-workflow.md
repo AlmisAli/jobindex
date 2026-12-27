@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The source-neutral schema/synthetic ingestion, technical-plus-adjacent classification, private run status and permission-filtered projection are merged in [PR #1](https://github.com/AlmisAli/jobindex/pull/1), [PR #2](https://github.com/AlmisAli/jobindex/pull/2), [PR #3](https://github.com/AlmisAli/jobindex/pull/3) and [PR #4](https://github.com/AlmisAli/jobindex/pull/4). The owner separately selected private synthetic-only PostgreSQL search; `feat/synthetic-search` implements that bounded CLI from current merged `main`, independently of pending source-review documentation. [Local development](local-development.md) records exercised verification and the feature brief; the [data model](data-model.md) defines contracts. No live source, public route, new database grant, CI, deployment or production-search acceptance is implied.
+The owner merged the earlier source-neutral/synthetic, classification, status, projection, private search, browser and filter PRs, then authorized completing the remaining product in **one final integration PR with fewer routine approval stops**. The current integration adds source/lifecycle/public/account/mail/deployment operations and records exercised evidence in [local development](local-development.md). Source access/rights, production activation, real email and unresolved quantitative acceptance remain separate; no actual source or deployed service is claimed.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 
@@ -15,6 +15,9 @@ After the foundation was presented for review, the owner authorized continued wo
 The owner subsequently authorized continuing approved work through feature branches and PRs, stating that the owner will merge the PRs. This separately authorizes the associated feature-branch pushes and PR creation without another per-push prompt. It does not authorize pushing to `main`, assistant merging, deployment, unapproved features, live requests or data use, or unrelated remote issue/repository administration.
 
 The owner additionally instructed the assistant to **notify when each PR is submitted, then continue eligible work without waiting for a response or merge**. PR submission is a notification point, not an automatic pause. Continue independent work from current `main`; if a real dependency requires an unmerged change, identify the dependency/base explicitly rather than silently including it. This does not authorize assistant merges, direct `main` pushes, deployment, live-source access or unresolved material architecture choices. A genuine approval/evidence blocker still returns to the owner.
+
+For this consolidated integration the owner selected self-hosted Docker, Mailpit local capture and provider-independent Resend HTTPS production delivery. Account verification, password reset and opt-in alerts/unsubscribe are included. Production sender/domain configuration and real delivery testing are explicitly deferred until before launch. This authority permits the final feature-branch push/PR, not assistant merge, direct `main` push, deployment, source collection or unrelated repository administration.
+
 
 ## Feature lifecycle and approval gates
 
@@ -34,7 +37,7 @@ Approvals must be explicit about the action and scope. If approval is ambiguous,
 
 ## Stable main and pull-request review
 
-The intended policy is a stable `main` branch with feature branches and human PR review. Repository protection settings and required checks have not been verified or configured; this document does not claim enforcement is active. Specific branch-protection settings, CI provider and required status checks are future decisions, not changes made by writing this workflow.
+The policy is stable `main`, feature branches and owner PR review. GitHub CI now verifies disposable data and builds the image; manual verified-main release can publish a commit-addressed GHCR tag, never activate a host. Repository branch protections and required reviewers for the `release` environment have not been configured/verified by this work. Configure those controls before relying on protected publication; pin a reviewed image digest for deployment.
 
 A PR review should inspect:
 

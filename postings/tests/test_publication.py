@@ -250,15 +250,18 @@ class PublicationTests(TestCase):
         IngestionRun.objects.filter(pk=self.run.pk).update(authorization=self.authorization)
         self.assertTrue(self.evaluate().eligible)
 
-    def test_grouped_jobs_have_no_implicitly_approved_representative(self):
+    def test_grouping_does_not_transfer_another_postings_permission(self):
         duplicate = copy.copy(self.posting)
         duplicate.pk = None
         duplicate.external_id = "quartz-original-002"
+        duplicate.validation_state = "invalid"
         duplicate.save()
-        self.deny("job_not_singleton")
-        duplicate.job = Job.objects.create()
-        duplicate.save(update_fields=["job"])
         self.assertTrue(self.evaluate().eligible)
+        denied = evaluate_publication(
+            duplicate.pk, operation="display", fields=CORE_FIELDS, now=T0,
+        )
+        self.assertFalse(denied.eligible)
+        self.assertIn("posting_invalid", denied.reasons)
 
     def test_attribution_is_an_obligation_not_a_claim_of_rendering(self):
         self.review(attribution={"mode": "source_link", "text": "Fictional Quartz listing"})

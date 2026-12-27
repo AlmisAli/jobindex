@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: product baseline with separately approved local runtime, synthetic persistence/private search, technical-plus-adjacent classification and a local-only synthetic browser implemented. The browser includes location, work-model and exact seniority filters combined with text search. Internal publication eligibility is assessed, but no public delivery/search or live ingestion/deployment exists. The original-data CLI/browser exercise local subsets of FR-09/10/11, not public relevance/filter acceptance; salary filtering remains outside the approved local feature. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization.
+Status: the locally runnable product now implements ingestion/lifecycle, source-bound isolation, public search/detail/API with salary filters and pagination, permission-gated discovery, accounts/saved state/alerts and Docker/TLS/recovery operations. The owner authorized one final integration PR and selected Mailpit locally / Resend HTTPS for production. **No real source is approved, no production service is deployed and no real email was sent.** [Coverage and remaining acceptance](roadmap.md) distinguish local implementation from launch gates; the full requirements below remain in scope.
 
 ## Purpose and users
 
@@ -19,6 +19,7 @@ Expansion beyond Canadian-eligible technical and selected adjacent occupations i
 - [Host virtualenv and local containerized PostgreSQL](adr/0007-local-development-runtime.md).
 - [Relational posting facts and checkpointed original synthetic ingestion](adr/0008-synthetic-posting-ingestion.md); implemented locally, not a completed authorized live-source integration.
 - [Evidence-based role/seniority classification and internal publication eligibility](adr/0009-classification-publication-policy.md); the owner selected technical plus adjacent roles at any employer. Original-data verification does not approve live sources or public delivery.
+- Consolidated product implementation with self-hosted Docker, PostgreSQL-backed scheduling/outbox, Django accounts, conservative exact operator grouping, Mailpit local capture and provider-independent Resend HTTPS delivery. See [architecture](architecture.md) and [executable verification](local-development.md#integration-verification-evidence).
 
 ## Functional requirements
 
@@ -77,16 +78,16 @@ No numeric service-level objective or operating-cost budget has been approved. T
 
 ## Scope boundaries
 
-The proposed first public release is reliable Canadian-tech search through M3 with at least one authorized source. Discovery expansion, personal features and alerts remain required later milestones. Multi-source permission discovery may run as planning work, but source integration cannot bypass its gate. Public deployment requires relevant M6 controls even if deployed before M4/M5.
+The public release still needs at least one exact authorized source and the applicable M6 operated-environment controls. Discovery, personal features and alerts are implemented in this integration rather than omitted as later work; their live acceptance remains gated by rights, privacy, provider and deployment evidence. No feature implementation authorizes a real source or production activation.
 
 Not initially proposed: hosted job applications/resumes, employer billing, applicant tracking, paid placement, bypassing access restrictions, unrestricted web crawling or importing entire unauthorized datasets. Adding these requires a new product decision.
 
 ## Open decisions and feature gates
 
-- Validate the evidence-only role/level policy with approved real-source examples; define candidate-facing filter meanings, including career-track/unknown values and salary currency/period.
+- Validate the evidence-only role/level policy, adapter interpretation, exact grouping and relevance with permitted real-source examples. Filter/unknown/salary/pagination semantics are now documented in the [integrated contract](data-model.md#public-search-filter-and-api-contract).
 - Choose the first source only after its [evaluation](source-evaluation-register.md); no candidate is pre-authorized.
-- Detail the schema around the approved job/source identity split, including duplicate policy, expiration evidence and timestamp semantics before M1/M2 implementation.
-- Choose scheduling/job execution, authentication, notification delivery and hosting when requirements justify them.
-- Set measurable relevance, freshness, throughput, latency, availability, retention and cost targets before the associated feature is accepted.
+- Select the actual host/domain, protected secrets and backup/terminal-audit retention; validate firewall/egress, incident access and recovery operations there.
+- Configure and verify the production Resend sender/domain and perform authorized real delivery/bounce/suppression tests before enabling real alerts.
+- Set measurable relevance, freshness, throughput, latency, availability, retention and cost targets before the associated acceptance.
 
 Each feature needs its own issue, approved design, security criteria, behavioral verification and user review. See [roadmap](roadmap.md), [testing strategy](testing-strategy.md) and [development workflow](development-workflow.md).

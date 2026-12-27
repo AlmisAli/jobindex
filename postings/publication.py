@@ -25,7 +25,7 @@ PUBLIC_FIELDS = CORE_FIELDS | frozenset({
     "source_updated_at", "locations", "compensation", "geography",
     "geographic_eligibility", "technology_inclusion", "seniority",
 })
-OPERATIONS = frozenset({"display", "index", "api"})
+OPERATIONS = frozenset({"display", "index", "api", "notify"})
 _DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 
 
@@ -187,8 +187,6 @@ def evaluate_publication(posting_id, *, operation, fields, now=None):
         reasons.append("technology_not_included")
     if posting.policy_version != POLICY_VERSION:
         reasons.append("classification_policy_outdated")
-    if SourcePosting.objects.filter(job_id=posting.job_id).exclude(pk=posting.pk).exists():
-        reasons.append("job_not_singleton")
     if posting.last_observed_at > evaluated_at:
         reasons.append("observation_in_future")
     run = posting.latest_valid_run

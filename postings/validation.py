@@ -101,7 +101,7 @@ def timestamp(value):
     return parsed
 
 
-def url(value, nullable=False):
+def url(value, nullable=False, *, kind=None):
     if value is None and nullable:
         return None
     text(value, 2048)
@@ -172,15 +172,15 @@ def safe_identity(record):
         return None
 
 
-def validate_record(record):
+def validate_record(record, *, url_validator=url):
     keys(record, RECORD_KEYS)
     require(record.get("record_kind") == "complete", "record_kind")
     result = {key: text(record.get(key), limit) for key, limit in (
         ("external_id", 200), ("employer_name", 240), ("title", 300), ("description_text", 20000))}
     result["content_kind"] = choice(record.get("content_kind"), ("full_description", "snippet"))
-    result["application_url"] = url(record.get("application_url"))
+    result["application_url"] = url_validator(record.get("application_url"), kind="application")
     result["application_link_kind"] = choice(record.get("application_link_kind"), ("employer", "aggregator"))
-    result["source_url"] = url(record.get("source_url"), nullable=True)
+    result["source_url"] = url_validator(record.get("source_url"), nullable=True, kind="source")
     for key in ("work_authorization_text", "sponsorship_text", "source_seniority_text"):
         result[key] = text(record.get(key), 4000, nullable=True, blank=True)
     for key in ("source_published_at", "source_updated_at"):

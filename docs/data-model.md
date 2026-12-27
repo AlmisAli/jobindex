@@ -1,12 +1,67 @@
-# Source-neutral posting model and synthetic-ingestion design
+# Source-neutral posting model and integrated product contracts
 
 ## Status and scope
 
-Status: **source-neutral relational schema, network-free synthetic ingestion, private run status/search and evidence-based role/seniority classification are implemented locally**. The owner accepted identity/runtime/synthetic ingestion in ADRs 0006–0008, then selected technical-plus-adjacent roles in [ADR 0009](adr/0009-classification-publication-policy.md) and separately approved the private synthetic-search CLI. Internal publication eligibility and permission-filtered JSON projection exist; actual public delivery/search, live adapters, scheduling and deployment remain unimplemented.
+Status: relational source facts, original synthetic ingestion, scoped live-adapter execution, lifecycle/grouping, public search/API, accounts/alerts and operational isolation are implemented locally. The owner authorized consolidated product completion; [current evidence](local-development.md#integration-verification-evidence) uses original fictional data only. No real source permission, production deployment or real email delivery is represented.
 
-This contract describes one shared representation and its original-fixture-only demonstration. Live-source permissions remain unresolved in the [source register](source-evaluation-register.md). It does not select Lever or another provider, reduce the target product scope, or complete the authorized-source M1 acceptance gate.
+The shared representation below retains its original-fixture contract. The integrated sections distinguish current public/source/personal behavior from historical synthetic feature scope; real rights/access and quantitative acceptance remain [launch gates](roadmap.md#remaining-launch-gates).
 
 Baseline: [requirements](product-requirements.md), [architecture](architecture.md), [eligibility ADR](adr/0005-canadian-eligibility.md), [security requirements](security-requirements.md), [access matrix](access-control-matrix.md) and [testing strategy](testing-strategy.md). The approved PostgreSQL/Django direction remains unchanged.
+
+## Integrated source lifecycle and discovery
+
+`indexing.SourceIntegration` is one-to-one with immutable `SourceScope`. Its adapter, exact endpoint/configuration, due time, quota, lease and failure counters are not source approval. `WorkerIdentity` is a privileged binding from one source to authenticated `jobindex_source_<scope_id>`; source/ops processes cannot write that mapping. `Job.created_scope` supports worker RLS without making grouped facts canonical.
+
+Private configuration (`source_configure --manifest`) requires exactly `scope_key`, `provider`, `tenant`, nullable `region`, `adapter`, `endpoint`, `configuration` and `budgets`, with optional already provisioned `worker_role`. Configuration always disables the scope/integration. Supported adapters are `licensed_json`, `greenhouse`, `lever`, `jsonld`; names confer no provider/employer access rights.
+
+| Configuration/budget | Contract |
+| --- | --- |
+| `configuration` required strings | Nonblank `employer_name`, `method_reference`, `rights_reference` |
+| Optional configuration | Boolean `authoritative_snapshot`; `removal_mode` none/verified_complete and explicit removal policy; exact absolute `local_file` for licensed JSON only with empty endpoint; optional `secret_env` beginning `JOBINDEX_SOURCE_` |
+| Explicit `budgets` | Exactly `interval_seconds` (60–604800), `max_bytes` (1024–262144), `max_records` (1–100), `timeout_seconds` (1–30), `daily_request_limit` (1–10000), `max_attempts` (1–8), `lease_seconds` (60–3600). Implementation bounds are not a source quota approval |
+| Network endpoint | One bounded HTTPS endpoint, port 443, no fragment/credentials; Greenhouse/Lever use their exact supported board/postings path/query contracts. No pagination/detail traversal |
+| Local input | Exact configured absolute canonical-envelope file plus matching `--local-file`; no network fallback, still requires explicit reviewed rights |
+
+Review (`source_approve --manifest`) requires exactly `scope_key`, `status`, `reviewed_method`, `resource_scope`, `permitted_actions`, `permitted_fields`, `attribution`, `retention`, `evidence_reference`, `valid_until`. Approved method must equal adapter and evidence must equal configured rights reference. Approved rights need `fetch/store/normalize`, future deadline, supported resource/publication/attribution metadata. Review appends an immutable revision; approved enables scope/integration, rejected/suspended/revoked disables it. Real evidence is never invented from provider availability.
+
+Each scoped attempt reserves a lease/quota under source advisory → scope → integration locking. It performs one bounded pinned-public-DNS HTTPS request (or approved local file), then rechecks current authorization/configuration/lease before accepting writes. Mixed/private DNS, redirects and proxies fail. The authenticated login's RLS excludes other sources/personal data. Failures use bounded error codes/backoff; omissions cannot imply closure unless the reviewed integration is authoritative, removal is explicitly permitted and the run is complete without rejected records.
+
+Explicit expiration additionally needs `retention.expiration = {"after_seconds": positive_integer, "policy_reference": nonblank}` and removal permission; the source-worker command processes a bounded set and records `RemovalAudit`. Source closure is different from rights erasure. Erasure needs a disabled live scope, exact latest rejected/suspended/revoked revision and `retention.disposition = {"action":"delete","policy_reference":...}`. The purge manifest is exactly `scope_key`, `authorization_revision`, `policy_reference`, `confirm_scope_key` (matching scope key). Its guarded SQL function waits out ingestion, nulls audit posting references and deletes that source's facts/children, retaining provenance/review/run/audit metadata and independent contributors.
+
+`SourceCandidate` stores only candidate URL/provider label/evidence under a scope. `source_discover` imports at most 100 reviewed candidate rows from a manifest (`scope_key`, exact `allowed_hosts`, `candidates` of URL/provider/evidence); it makes no requests. **Automated** `discover_source_worker` shares the scoped worker's due/quota/lease/retry/fetch policy and requires a reviewed JSON-LD HTML endpoint, `discover` action, `source_url` storage right and invocation hosts contained in reviewed source hosts. It reads one response, resolves bounded unique allowed anchor links against the approved endpoint, ignores HTML base changes and never follows/approves/enables a candidate.
+
+Provider parsing preserves unknowns. Greenhouse's free-text location does not invent a country; Lever structured country applies only to a single explicit office and an unenumerated salary interval stays unknown rather than becoming a guessed period. JSON-LD accepts the documented bounded JobPosting shape; missing valid-through/open evidence stays unknown. Original fixtures, not live platform coverage, verify these contracts.
+
+## Integrated grouping and public representation
+
+Protected `deduplicate_jobs` validates operator-selected IDs across every existing contributor. Exact application URL, employer, title and supplied location tuples must agree; malformed/invalid/incompatible contributors deny. All contributing scopes are locked in sorted order. Merge changes only `job_id`; unmerge allocates new grouping identities. `GroupingAudit` records operation, contributor IDs, old/target groups, reason and actor. No fuzzy auto-merge, cross-source salary/location union or invented authoritative fact is introduced.
+
+Public display/API/notify security-barrier views enforce the latest effective review, matching accepted observation/run/revision, current freshness/open/validation/classification/Canadian eligibility, supported operation/fields, safe application/source links and attribution. Synthetic rows always fail. Optional denied facts become null/empty instead of leaking private source fields; compensation requires permitted locations. More than 20 child locations/compensations denies that representation rather than silently truncating it.
+
+Catalog search first applies every filter to each allowed representation, then chooses one representative per job (best rank then posting ID for text search; title then posting ID for browse). Detail chooses the same current matching representation. An independent contributor may keep a grouped job visible after another source is withdrawn. Every returned field belongs to its one chosen source. No representative is cached or permanently canonicalized.
+
+## Public search filter and API contract
+
+- `GET`/`HEAD /`, `/jobs/<positive_job_id>/`, `/api/v1/jobs/`, `/api/v1/jobs/<positive_job_id>/`. Public job operations accept no mutation/ingestion/admin action. Account routes are separate.
+- Search keys: `q` (≤256 characters), `location` (≤128), `work_model`, exact `seniority`, `min_salary`, `max_salary`, uppercase three-letter `currency`, `period` (hour/day/week/month/year), `basis` (explicit/predicted/any; default explicit), signed `cursor`. Search/filter conditions are ANDed.
+- Plain full-text terms all match across title/employer/description, using PostgreSQL simple-config weighted vectors A/B/C, rank descending and posting ID tie-breaker. Browse uses title/ID. This is not a real-source relevance-quality claim.
+- Location is a literal case-insensitive substring of supplied original text/city/region/country. Work-model and location must match the same office. Unknown work model can match no locations only when location is blank. No free-text country or remote eligibility is inferred by filters.
+- Salary filtering activates when amount/currency/period is supplied; selecting evidence basis alone does not require every browsed job to have salary. Amount bounds are nonnegative decimal strings with at most 12 integer/two fractional digits, inclusive overlap. Bounds require currency and period; no exchange-rate/pay-period conversion. One unknown bound is open-ended; wholly unknown amounts do not match. Predicted amounts are excluded from salary filtering unless selected. Location-linked salary must belong to the matching office; posting-wide salary applies across offices. Unknown salary scope is not treated as posting-wide under office filtering.
+- Pagination returns 20 jobs, no total count. Signed next/previous keysets expire after 24 hours and bind the complete normalized search plus demo/display/API consumer context. Changing filters starts a fresh page; altered/expired/wrong-context tokens return 400. PostgreSQL float4 ranks are widened to double precision before transport so tied ranks round-trip through cursors without dropping later results.
+- List JSON is `{"jobs":[...],"next_cursor":"...","previous_cursor":"...","parameters":{...}}`; detail is `{"job":{...}}`. Payload allowlists contain job identity, current public source facts/labels/timestamps/link/attribution, location dictionaries and decimal-string compensation with visible location context. List includes ≤260-character `description_excerpt`; detail includes permitted `description_text`. Source/posting/run/authorization/child database IDs, evidence, source credentials and review metadata are not serialized.
+- HTML/JSON reads are no-store. Snapshot reads are followed by fresh visible-row comparison; withdrawal/redaction/content changes fail the whole response closed with generic 503. Missing/hidden detail is 404; invalid search 400; wrong method 405. Request-budget denial is 429 with Retry-After; infrastructure failure is generic 503. Rechecks cannot recall already transmitted bytes.
+- Per-minute database-backed request budgets are 120 browse / 60 API / 20 account requests per authenticated user or socket/trusted-proxy client principal. Sensitive account actions also have bounded hourly IP/email limits. The exact proxy peer must be trusted; arbitrary forwarded headers do not choose the caller.
+
+## Personal data and mail contract
+
+`accounts.User` stores canonical unique email, password hash, verification time, alert opt-in (false by default) and unsubscribe nonce. Account creation/verification, login/logout, password reset/change and deletion require server-side validation/CSRF as applicable; capability GETs show confirmation, not a mutation. Password reset binds current password state and invalidates sessions. Saved jobs reference grouping IDs; saved searches store normalized parameters/name and their own false-by-default alert opt-in. Every owner operation filters by the authenticated user.
+
+Only active verified globally opted-in users and opted-in subscriptions enter notifier's minimized recipient/subscription views. New-job matching additionally requires both first observation and explicit source publication after subscription creation, current notify/index rights and current filters. Unknown source dates are excluded; no historical flood is invented. A unique subscription/job ledger prevents normal duplicate enqueue, with a durable UUID outbox and bounded leases/retries/expiry.
+
+Before sending/retrying, notifier locks user/outbox and rechecks nonce, account, subscription, consent, current public fields and source rights. Changed retry request identity/content cancels instead of sending stale data with an old idempotency key. Mailpit captures SMTP locally; Resend's HTTPS adapter uses stable idempotency keys in production. Resend configuration/domain/real delivery are still launch inputs. SMTP cannot guarantee exactly-once provider acceptance after crash; accepted is not delivered, and unsubscribe cannot recall accepted mail.
+
+Web and notifier use different process keys and share only a separate unsubscribe signing key with no web-key fallback. Unsubscribe GET confirms; explicit confirmation/one-click POST disables global alerts and cancels queued future sends. Account deletion purges owned saves/queued mail/account state. Terminal outbox recipient/body/metadata are scrubbed; remaining minimal audit and encrypted backup retention require operated policy. No résumés/applications or user-controlled callback URL is collected.
+
 
 ## Accepted decision: source identity versus job identity
 
@@ -14,12 +69,12 @@ Baseline: [requirements](product-requirements.md), [architecture](architecture.m
 
 | Alternative | Benefit | Cost and risk |
 | --- | --- | --- |
-| Separate job identity and source postings, accepted | Preserves conflicting evidence and attribution; source refreshes do not redefine grouped identity; supports future deduplication and saved-job references without replacing source keys | One extra table and foreign key; future grouping and public representative selection still require their own approved policies |
+| Separate job identity and source postings, accepted | Preserves conflicting evidence and attribution; source refreshes do not redefine grouped identity; supports exact operator grouping and saved-job references without replacing source keys | One extra relation; representative choice remains per-request, never a merged field union |
 | Source postings only until M2 | Smallest first persistence model; no grouping relation yet | Canonical identity must be introduced later, with a migration and revised references; does not by itself address cross-source grouping |
 
-The synthetic importer creates one job per new source posting. It does **not** match by title, employer, URL, description or similarity. Future duplicate matching, regrouping and representative selection require their own approved policies; similar titles are not evidence of identity.
+The synthetic importer still creates one job per source posting without matching titles/employers/URLs. The separate integrated operator grouping and per-request public representation contracts are above; similar titles alone never prove identity.
 
-The accepted identity decision remains ADR 0006. The implemented local fields, transactions and limits below are recorded separately in ADR 0008; live/public requirements are explicitly identified as future gates.
+ADR 0006 remains the identity decision; ADR 0008 records the original synthetic slice. The sections below describe its shared facts and private/synthetic entry points, not the limits of the integrated product.
 
 ## Implemented relationships
 
@@ -129,13 +184,13 @@ These are original-fixture-verified rules, not a general language/industry class
 
 ### Internal publication eligibility
 
-`postings.publication.evaluate_publication(posting_id, *, operation, fields, now=None)` reads fresh database state and returns an immutable `PublicationDecision`. Supported operations are `display`, `index` and `api`; the caller must explicitly name the requested public fields. This is a point-in-time assessment, **not** public delivery, a durable authorization token or a public serializer. Eligibility requires all of:
+`postings.publication.evaluate_publication(posting_id, *, operation, fields, now=None)` reads fresh database state and returns an immutable `PublicationDecision`. Supported operations are `display`, `index`, `api`, `notify`; the caller explicitly names fields. It is a per-source-posting point-in-time assessment, **not** delivery, grouping synthesis, a durable token or public serializer. Eligibility requires all of:
 
 - A live, currently permitted scope and approved public fields/link/attribution conditions; synthetic scope always fails public publication.
 - A valid current record, an approved open-state/freshness interpretation and no required withdrawal/removal.
 - Geographic eligibility `eligible` and technology-role inclusion `included` under approved policies.
 - Required safe application/attribution links and permitted description/snippet presentation.
-- Resolved grouping conflicts and an approved representative-selection policy if more than one source posting is grouped.
+- Source-specific facts only, never a synthesized union across contributors; public representative selection is performed separately as documented above.
 
 The latest authorization revision wins, even when it is suspended, revoked, incomplete, future-dated or expired; never fall back to an older approval. Require a nonblank reviewed method/evidence reference/approver, a decision no later than the accepted observation, and an explicit permission deadline strictly after evaluation. The last valid run must belong to the scope, have succeeded/partial outcome, match the posting's observation time and reference that current authorization. A new approval revision therefore requires an accepted observation under that revision. Unknown seniority alone does not block publication.
 
@@ -149,13 +204,13 @@ The supported reviewed metadata contract is deliberately strict:
 | `retention.publication` | Exactly `version: publication-v1`, positive integer `max_age_seconds`, `open_state: explicit`, nonempty reviewed `content_kinds` subset of full_description/snippet, and a nonblank `removal_policy_reference`. No TTL/default is supplied. Other retention metadata is not interpreted by this assessment. |
 | `attribution` | Exactly `mode: none` for an explicit absence of an obligation, or `mode: source_link` plus bounded plain-text `text`. Source-link attribution requires the permitted/requested safe source URL. Other obligations are unsupported and deny. |
 
-Freshness is `last_observed_at <= evaluation_time < last_observed_at + max_age_seconds`; permission expiry is independently exclusive. Future observations, closed/unknown state, invalid facts, unknown/ineligible geography, excluded/unknown role, old combined policy and multisource groups fail. Freshness assessment does not close, purge or reconcile an omitted posting. Numeric source policy values still require source-specific human review.
+Freshness is `last_observed_at <= evaluation_time < last_observed_at + max_age_seconds`; permission expiry is independently exclusive. Future observations, closed/unknown state, invalid facts, unknown/ineligible geography, excluded/unknown role and old policy fail. The assessment itself does not close, purge or reconcile omitted postings. Numeric source policy values require source-specific human review.
 
 Application and requested/required source links require bounded HTTPS, exact approved DNS hosts and unambiguous valid authorities, without credentials, controls, whitespace, backslashes or IP/localhost destinations. They are navigation values only; this function never resolves/fetches them and is not an outbound SSRF policy. Reviewed full-description/snippet kind must match; no truncation or reconstruction supplies missing rights.
 
 The result exposes only `eligible`, fixed reason codes, current authorization ID, evaluation time, requested fields and a frozen supported attribution obligation. It returns no posting body or private permission evidence. Coarse locations/compensation field names require the explicit projection below, never raw child dictionaries/evidence. Actual website/index/API delivery must recheck/enforce current eligibility, permitted projection, attribution and revision consistency at its delivery transaction boundary. Concurrent withdrawal/removal and index/cache invalidation are not implemented by returning this assessment.
 
-No adapter-supplied publish flag can bypass the boundary. Do not publish a union of one source's salary, another source's location and a third source's application link without an approved provenance policy. All nonsingleton groups are currently denied; representative selection remains unapproved. The runtime retains no private-posting grants or public job routes.
+No adapter publish flag bypasses this boundary. Never union one source's salary, another source's location and a third source's application link. The evaluator is per posting; current web/API/notify views and representative selection provide the integrated delivery boundary. The separate readiness runtime still has no private-posting grants.
 
 ### Internal permission-filtered projection
 
@@ -172,11 +227,11 @@ The frozen result separates **private `decision` metadata** from `payload_json`.
 | Salary/location dependency | Requesting compensation also requires requested/permitted locations. Otherwise deny `compensation_requires_locations`, rather than disclose unrequested location context or lose salary scoping. Overflowing child counts fail closed; never silently truncate. |
 | Attribution | Only supported `mode` and optional plain-text `text`. Source-link mode already requires the safe permitted/requested `posting.source_url`; private review/resource/retention metadata is not copied. |
 
-All fields and child rows belong to one source posting; no multisource union or representative selection is introduced. Run keys/digests/errors, permission evidence, classification/child evidence, source identity and observation internals are absent. Positive fictional examples exist only in disposable tests; ordinary synthetic records remain denied.
+All projected fields/children belong to one source posting; this private helper does not itself select a representative or synthesize group facts. Run keys/digests/errors, permission evidence, classification/child evidence and observation internals remain private. Positive fictional approvals exist only in disposable tests/smoke data; ordinary synthetic records remain denied.
 
-**This is a consistent snapshot, not a delivery-time permission token.** A content/child/permission change committed during the read cannot produce an old decision joined to new facts. The next call sees the new state. An in-flight snapshot can still return its old permitted representation after a concurrent withdrawal commits; freshness/permission deadlines can also pass before actual use. Public delivery still needs an approved authorization/removal protocol, current-time enforcement and index/cache invalidation. Do not cache or expose this result as proof that later publication is allowed.
+**This is a consistent snapshot, not a delivery-time permission token.** A content/child/permission change committed during the read cannot produce an old decision joined to new facts. The next call sees the new state. An in-flight private snapshot can still return its old permitted representation after a concurrent withdrawal commits; freshness/permission deadlines can also pass before actual use. Integrated public consumers perform fresh visibility/content rechecks as documented above; never cache or expose this private result as proof that later publication is allowed.
 
-Text remains untrusted plain text, including HTML-looking source descriptions. JSON is not rendered/sanitized HTML or safe inline-script content. Future templates must escape text, use approved navigation values and implement attribution; an API needs its reviewed content type and public contract. No public rendering, indexing, source retrieval, retention/removal service or production security/performance claim follows from this private implementation.
+Text remains untrusted plain text, including HTML-looking descriptions. JSON is not safe inline-script content. Current integrated templates escape text, use safe links and enforce attribution; public views/API and fresh delivery rechecks are distinct from this private helper. No real source, operated deployment or quality/performance acceptance follows from private projection.
 
 ## Implemented synthetic-ingestion path
 
@@ -258,7 +313,7 @@ The existing ingestion credential still has its previous dataset write privilege
 | Access and consistency | Same actual ingest/test-only migration identity boundary as private status; PostgreSQL repeatable-read/read-only transaction, no outer transaction, no producer/advisory lock. Matching/ranking/selection use one snapshot of current facts, without a separate index to go stale. Later calls see committed content, invalidation, closure and pause changes; in-flight snapshots do not cancel on concurrent changes. |
 | Errors | Developer-controlled query/limit, scope/identity/transaction/PostgreSQL and database-unavailable codes. No partial JSON, copied input, SQL or connection diagnostics. No write, run resume, observation refresh or transaction-mode leak. |
 
-The public evaluator/projection still **denies every synthetic posting**. This private command deliberately uses the existing persisted geographic/role/validation/open-state facts without calling that live-only evaluator or inventing authorization metadata. It does not prove live rights, public index/display field permission, freshness policy, real-source quality or candidate-facing filter/relevance semantics. See the [local recipe](local-development.md#search-original-synthetic-postings-privately) and [approved feature brief](local-development.md#private-synthetic-search-feature-brief--no-github-issue-created).
+The public evaluator/projection still **denies every synthetic posting**. This private command deliberately uses the existing persisted geographic/role/validation/open-state facts without calling that live-only evaluator or inventing authorization metadata. It does not prove live rights, public index/display field permission, freshness policy, real-source quality or candidate-facing filter/relevance semantics. See the [local recipe](local-development.md#search-original-synthetic-postings-privately) and [historical private-search PR](https://github.com/AlmisAli/jobindex/pull/7).
 
 ### Local-only synthetic browser read model
 
@@ -323,11 +378,11 @@ The configured ingestion identity reads registry/authorization metadata and muta
 | FR-02, FR-04; NFR-04; SEC-012, SEC-013 | Source facts, multi-location/compensation, unknowns, safe plain text and link kinds, separate timestamps | Stored representation, provenance and unsafe-content/link behavior |
 | FR-03; SEC-015 | Geographic decision/evidence separate from technology, work authorization and sponsorship | Approved eligibility examples plus consistent public exclusions when that surface exists |
 | FR-05; SEC-016 | Composite uniqueness, per-record transaction, replay/ordering contract, honest partial runs | Actual repeated/changed/failed synthetic persistence; interruption proof, not mocked database echoes |
-| FR-07, FR-08, FR-09, FR-11, FR-17 | Stable grouping anchor and lifecycle/publication requirements only | Later approved expiry, duplicate policy and search/UI/API evidence; not delivered by this design or synthetic persistence |
+| FR-07, FR-08, FR-09, FR-11, FR-17 | Explicit source lifecycle/expiry, operator grouping with provenance, public search/filter/UI/API and source discovery contracts above | Fictional scoped-role/SQL/browser regressions and smoke evidence in local development; source-specific legal/quality/load acceptance remains external |
 
-The owner approved executable synthetic ingestion and then technical-plus-adjacent classification; local implementation and actual PostgreSQL/CLI evidence are recorded in [local development](local-development.md#executed-verification) and ADRs 0008–0009. Before live work still require scoped rights, approved examples, reviewed grants/network isolation, method/credential/outbound safeguards, source-specific completeness/identity/open-state contracts, quotas, retention/removal and ingestion gates. Before public work additionally require representative selection for multisource groups, actual safe field projections/attribution rendering, search consistency/grants and delivery-time enforcement of the eligibility assessment.
+The owner approved the original synthetic/classification slices and subsequently authorized consolidated product implementation. Current runtime/CLI/browser/mail/TLS/recovery evidence is in [local development](local-development.md#integration-verification-evidence). Exact source rights/semantics and permitted examples, actual host/egress/secrets/provider/retention configuration and agreed quantitative targets remain [launch gates](roadmap.md#remaining-launch-gates).
 
-No live permission, real-source classifier quality, deduplication policy, scheduler, deployment, public search-ranking policy or completed public delivery contract is inferred from synthetic persistence, private search or fictional policy metadata.
+Synthetic persistence/private helpers and fictional approval metadata never imply real source permission or production acceptance. Integrated implementation contracts above supersede the former future-work notes without changing historical ADR scope.
 
 ## Historical design issue brief — not created on GitHub
 

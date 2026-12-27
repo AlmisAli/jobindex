@@ -2,21 +2,20 @@
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode
 
+from django.core.exceptions import SuspiciousOperation
 from django.db import DatabaseError
 from django.http import FileResponse
 from django.shortcuts import render
 
 from postings.demo_access import DemoUnavailable, demo_snapshot
-from postings.demo_filters import (
-    SENIORITY_CHOICES, WORK_MODEL_CHOICES, filter_postings, parse_filters,
+from postings.catalog import (
+    SENIORITY_CHOICES, WORK_MODEL_CHOICES, parse_search, search_page, validate_cursor,
 )
 from postings.models import SyntheticDemoPosting
-from postings.search import ranked_matches
-from postings.validation import FixtureError, text
+from postings.validation import FixtureError
 
 
 _STYLESHEET = Path(__file__).resolve().parent / "static" / "postings" / "synthetic-demo.css"
-_RESULT_LIMIT = 20
 
 
 def _error(request, status):
@@ -38,15 +37,16 @@ def _error(request, status):
 def _search_state(request):
     # QueryDict replaces invalid UTF-8 by default; reject malformed bytes first.
     parse_qsl(request.META.get("QUERY_STRING", ""), encoding="utf-8", errors="strict")
-    query_text = text(request.GET.get("q", ""), 256, blank=True)
-    filters = parse_filters(request.GET)
-    parameters = {"q": query_text, **filters}
+    parameters = parse_search(request.GET)
+    cursor = request.GET.get("cursor", "")
+    validate_cursor(cursor, parameters, "demo")
+    filters = {key: value for key, value in parameters.items() if key != "q"}
     return {
-        "query": query_text,
-        "filters": filters,
-        "has_filters": any(filters.values()),
-        "query_string": urlencode({key: value for key, value in parameters.items() if value}),
-        "clear_filters_query": urlencode({"q": query_text}) if query_text else "",
+        "parameters": parameters, "cursor": cursor,
+        "query": parameters["q"], "filters": filters,
+        "has_filters": any(value for key, value in filters.items() if key != "basis") or filters["basis"] != "explicit",
+        "query_string": urlencode({**{key: value for key, value in parameters.items() if value}, **({"cursor": cursor} if cursor else {})}),
+        "clear_filters_query": urlencode({"q": parameters["q"]}) if parameters["q"] else "",
     }
 
 
@@ -55,22 +55,18 @@ def search(request):
         return _error(request, 405)
     try:
         state = _search_state(request)
-    except (FixtureError, UnicodeError, ValueError):
+    except (FixtureError, UnicodeError, ValueError, SuspiciousOperation):
         return _error(request, 400)
     try:
         with demo_snapshot() as snapshot_at:
-            candidates = filter_postings(SyntheticDemoPosting.objects.all(), state["filters"])
-            if state["query"].strip():
-                candidates = ranked_matches(candidates, state["query"])
-            else:
-                candidates = candidates.order_by("title", "pk")
-            postings = list(candidates[:_RESULT_LIMIT + 1])
-            has_more = len(postings) > _RESULT_LIMIT
-            postings = postings[:_RESULT_LIMIT]
+            page = search_page(SyntheticDemoPosting.objects.all(), state["parameters"],
+                               cursor=state["cursor"], context="demo")
     except (DemoUnavailable, DatabaseError):
         return _error(request, 503)
     return render(request, "postings/demo/search.html", {
-        **state, "postings": postings, "has_more": has_more, "snapshot_at": snapshot_at,
+        **state, "postings": page["rows"], "has_more": bool(page["next_cursor"]), "snapshot_at": snapshot_at,
+        "next_cursor": page["next_cursor"], "previous_cursor": page["previous_cursor"],
+        "page_query": page["query_string"],
         "work_model_choices": WORK_MODEL_CHOICES, "seniority_choices": SENIORITY_CHOICES,
     })
 
@@ -82,7 +78,7 @@ def detail(request, posting_id):
         return _error(request, 404)
     try:
         state = _search_state(request)
-    except (FixtureError, UnicodeError, ValueError):
+    except (FixtureError, UnicodeError, ValueError, SuspiciousOperation):
         return _error(request, 400)
     try:
         with demo_snapshot() as snapshot_at:

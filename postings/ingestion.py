@@ -67,7 +67,7 @@ def _apply_valid(run, facts, posting):
     if posting is None:
         classification = _classification(facts, run.observed_at)
         posting = SourcePosting.objects.create(
-            scope=run.scope, external_id=facts["external_id"], job=Job.objects.create(),
+            scope=run.scope, external_id=facts["external_id"], job=Job.objects.create(created_scope=run.scope),
             **fields, **classification,
             validation_state="valid", content_digest=digest, content_revision=1,
             first_observed_at=run.observed_at, last_observed_at=run.observed_at,
@@ -95,11 +95,16 @@ def _apply_valid(run, facts, posting):
         posting.last_observed_at = run.observed_at
         posting.latest_valid_run = run
         posting.latest_applied_run = run
-        posting.save()
+        posting.save(update_fields=tuple(fields) + (
+            "content_digest", "content_revision", "last_content_changed_at",
+            "geographic_eligibility", "technology_inclusion", "seniority",
+            "classification_evidence", "policy_version", "classified_at",
+            "validation_state", "last_observed_at", "latest_valid_run", "latest_applied_run",
+        ))
     run.accepted_count += 1
 
 
-def _apply_record(run, raw):
+def _apply_record(run, raw, *, url_validator=None):
     identity = safe_identity(raw)
     posting = None
     if identity is not None:
@@ -107,7 +112,7 @@ def _apply_record(run, raw):
             scope=run.scope, external_id=identity,
         ).first()
     try:
-        facts = validate_record(raw)
+        facts = validate_record(raw, **({"url_validator": url_validator} if url_validator else {}))
     except FixtureError as exc:
         if posting is not None and _older(posting, run):
             run.stale_count += 1
