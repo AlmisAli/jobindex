@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: product baseline with separately approved local runtime, synthetic persistence/private search and technical-plus-adjacent classification implemented. Internal publication eligibility is assessed, but no public delivery/search or live ingestion/deployment exists. The private synthetic-search CLI exercises only a local subset of FR-09, not public relevance/filter acceptance. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization.
+Status: product baseline with separately approved local runtime, synthetic persistence/private search, technical-plus-adjacent classification and a local-only synthetic browser implemented. The browser includes location, work-model and exact seniority filters combined with text search. Internal publication eligibility is assessed, but no public delivery/search or live ingestion/deployment exists. The original-data CLI/browser exercise local subsets of FR-09/10/11, not public relevance/filter acceptance; salary filtering remains outside the approved local feature. Milestone sequencing and unresolved product details remain proposals, not blanket implementation authorization.
 
 ## Purpose and users
 
