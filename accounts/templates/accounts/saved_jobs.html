@@ -1,0 +1,2 @@
+{% extends "catalog/base.html" %}
+{% block content %}<h1>Saved jobs</h1><ul>{% for saved, job in items %}<li>{% if job %}<a href="{% url 'catalog:detail' job_id=job.job_id %}">{{ job.title }}</a> — {{ job.employer_name }}{% else %}This job is no longer available.{% endif %}<form method="post" action="{% url 'accounts:delete_saved_job' pk=saved.pk %}">{% csrf_token %}<button type="submit">Remove</button></form></li>{% empty %}<li>No saved jobs yet.</li>{% endfor %}</ul>{% endblock %}

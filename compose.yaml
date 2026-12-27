@@ -11,6 +11,11 @@ services:
       JOBINDEX_MIGRATION_PASSWORD: ${JOBINDEX_MIGRATION_PASSWORD:?Set the local migration password}
       JOBINDEX_DB_PASSWORD: ${JOBINDEX_DB_PASSWORD:?Set the local runtime password}
       JOBINDEX_INGEST_PASSWORD: ${JOBINDEX_INGEST_PASSWORD:?Set the local ingestion password}
+      # Used only by the explicit post-migration scripts mounted below.
+      JOBINDEX_WEB_PASSWORD: ${JOBINDEX_WEB_PASSWORD:?Set the local web password}
+      JOBINDEX_NOTIFY_PASSWORD: ${JOBINDEX_NOTIFY_PASSWORD:?Set the local notifier password}
+      JOBINDEX_OPS_PASSWORD: ${JOBINDEX_OPS_PASSWORD:?Set the local operations password}
+      JOBINDEX_BACKUP_PASSWORD: ${JOBINDEX_BACKUP_PASSWORD:?Set the local backup password}
     ports:
       - "127.0.0.1:${JOBINDEX_DB_PORT:-55432}:5432"
     volumes:
@@ -18,12 +23,36 @@ services:
       - ./dev/postgres/001-roles.sql:/docker-entrypoint-initdb.d/001-roles.sql:ro
       - ./dev/postgres/002-ingestion-role.sql:/docker-entrypoint-initdb.d/002-ingestion-role.sql:ro
       - ./dev/postgres/003-synthetic-demo-role.sql:/opt/jobindex/003-synthetic-demo-role.sql:ro
+      - ./dev/postgres/004-product-roles.sql:/opt/jobindex/004-product-roles.sql:ro
+      - ./dev/postgres/005-source-worker-role.sql:/opt/jobindex/005-source-worker-role.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "jobindex_dev"]
       interval: 2s
       timeout: 3s
       retries: 30
       start_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:latest@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    profiles: [local-mail]
+    user: "10001:10001"
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_DATABASE: /tmp/mailpit.db
+      MP_ENABLE_SPAMASSASSIN: "false"
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
 volumes:
   postgres-data:

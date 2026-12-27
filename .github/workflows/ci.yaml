@@ -1,0 +1,78 @@
+name: PostgreSQL regression and container build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      JOBINDEX_ENV: local
+      JOBINDEX_DB_PORT: "55432"
+      JOBINDEX_SITE_URL: http://localhost
+      JOBINDEX_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      JOBINDEX_EMAIL_PROVIDER: smtp
+      JOBINDEX_FROM_EMAIL: tests@example.invalid
+    steps:
+      # Resolved against each official repository's tag through GitHub's API.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Generate disposable local-only credentials
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, secrets
+          names = ['DJANGO_SECRET_KEY', 'JOBINDEX_POSTGRES_PASSWORD',
+                   'JOBINDEX_MIGRATION_PASSWORD', 'JOBINDEX_DB_PASSWORD',
+                   'JOBINDEX_INGEST_PASSWORD', 'JOBINDEX_DEMO_PASSWORD',
+                   'JOBINDEX_WEB_PASSWORD', 'JOBINDEX_NOTIFY_PASSWORD',
+                   'JOBINDEX_OPS_PASSWORD', 'JOBINDEX_BACKUP_PASSWORD',
+                   'JOBINDEX_WORKER_PASSWORD', 'JOBINDEX_NOTIFY_SECRET_KEY',
+                   'JOBINDEX_UNSUBSCRIBE_SIGNING_KEY', 'JOBINDEX_WORKER_SECRET_KEY',
+                   'JOBINDEX_OPS_SECRET_KEY', 'JOBINDEX_MIGRATION_SECRET_KEY']
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              for name in names:
+                  value = secrets.token_hex(32)
+                  print('::add-mask::' + value)
+                  output.write(name + '=' + value + '\n')
+          PY
+      - name: Install hash-locked dependencies
+        run: |
+          python -m pip --isolated install --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r requirements-dev.txt
+      - name: Run offline deployment-operation safety regressions
+        run: python -m unittest discover -s dev/operations -p 'test_*.py'
+      - name: Start private disposable PostgreSQL
+        run: docker compose up -d --wait --wait-timeout 120 db
+      - name: Migrate and grant production capabilities on disposable development database
+        run: |
+          env -i PATH="$PATH" DJANGO_SECRET_KEY="$JOBINDEX_MIGRATION_SECRET_KEY" JOBINDEX_MIGRATION_PASSWORD="$JOBINDEX_MIGRATION_PASSWORD" JOBINDEX_DB_PORT="$JOBINDEX_DB_PORT" python manage.py migrate --noinput --settings=jobindex.settings_migrate
+          docker compose exec -T -e JOBINDEX_WEB_PASSWORD -e JOBINDEX_NOTIFY_PASSWORD -e JOBINDEX_OPS_PASSWORD -e JOBINDEX_BACKUP_PASSWORD db psql -U postgres -d jobindex_dev -v ON_ERROR_STOP=1 -f /opt/jobindex/004-product-roles.sql
+      - name: Prepare disposable PostgreSQL regression database
+        run: |
+          docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE jobindex_test OWNER jobindex_migrator;'
+          docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'REVOKE ALL ON DATABASE jobindex_test FROM PUBLIC; GRANT CONNECT, TEMPORARY ON DATABASE jobindex_test TO jobindex_migrator;'
+          env -i PATH="$PATH" DJANGO_SECRET_KEY="$JOBINDEX_MIGRATION_SECRET_KEY" JOBINDEX_MIGRATION_PASSWORD="$JOBINDEX_MIGRATION_PASSWORD" JOBINDEX_DB_PORT="$JOBINDEX_DB_PORT" JOBINDEX_DB_NAME=jobindex_test python manage.py migrate --noinput --settings=jobindex.settings_migrate
+          docker compose exec -T -e JOBINDEX_WEB_PASSWORD -e JOBINDEX_NOTIFY_PASSWORD -e JOBINDEX_OPS_PASSWORD -e JOBINDEX_BACKUP_PASSWORD db psql -U postgres -d jobindex_test -v ON_ERROR_STOP=1 -f /opt/jobindex/004-product-roles.sql
+      - name: Run complete PostgreSQL suite
+        run: python manage.py test --settings=jobindex.settings_test --keepdb --noinput
+      - name: Build nonroot Linux application image (no push or deployment)
+        run: docker build --pull --tag jobindex-ci:${{ github.sha }} .
+      - name: Remove this runner's disposable database
+        if: always()
+        run: docker compose down --volumes --remove-orphans

@@ -1,0 +1,229 @@
+name: jobindex
+
+x-app: &app
+  image: ${JOBINDEX_IMAGE:-jobindex-app:local}
+  build: .
+  init: true
+  user: "10001:10001"
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  mem_limit: 512m
+  cpus: 1.0
+  stop_grace_period: 40s
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+x-common-env: &common-env
+  JOBINDEX_ENV: ${JOBINDEX_ENV:-production}
+  JOBINDEX_DB_HOST: db
+  JOBINDEX_DB_PORT: "5432"
+  # Initial bootstrap SQL intentionally targets this exact production database.
+  JOBINDEX_DB_NAME: jobindex_dev
+  JOBINDEX_SITE_URL: ${JOBINDEX_SITE_URL:?Set the canonical site URL}
+  JOBINDEX_ALLOWED_HOSTS: ${JOBINDEX_ALLOWED_HOSTS:?Set explicit allowed hosts}
+
+services:
+  db:
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jobindex_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${JOBINDEX_POSTGRES_PASSWORD:?Set the protected bootstrap password}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      JOBINDEX_MIGRATION_PASSWORD: ${JOBINDEX_MIGRATION_PASSWORD:?Set migration password}
+      JOBINDEX_DB_PASSWORD: ${JOBINDEX_DB_PASSWORD:?Set readiness password}
+      JOBINDEX_INGEST_PASSWORD: ${JOBINDEX_INGEST_PASSWORD:?Set synthetic ingestion password}
+      JOBINDEX_WEB_PASSWORD: ${JOBINDEX_WEB_PASSWORD:?Set web password}
+      JOBINDEX_NOTIFY_PASSWORD: ${JOBINDEX_NOTIFY_PASSWORD:?Set notifier password}
+      JOBINDEX_OPS_PASSWORD: ${JOBINDEX_OPS_PASSWORD:?Set operations password}
+      JOBINDEX_BACKUP_PASSWORD: ${JOBINDEX_BACKUP_PASSWORD:?Set backup password}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./dev/postgres/001-roles.sql:/docker-entrypoint-initdb.d/001-roles.sql:ro
+      - ./dev/postgres/002-ingestion-role.sql:/docker-entrypoint-initdb.d/002-ingestion-role.sql:ro
+      - ./dev/postgres/004-product-roles.sql:/opt/jobindex/004-product-roles.sql:ro
+      - ./dev/postgres/005-source-worker-role.sql:/opt/jobindex/005-source-worker-role.sql:ro
+    networks: [web-db, notify-db, worker-db, ops-db, migrate-db]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 128m
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  web:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DJANGO_SETTINGS_MODULE: jobindex.settings_web
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set the unique web session and account-token secret}
+      JOBINDEX_UNSUBSCRIBE_SIGNING_KEY: ${JOBINDEX_UNSUBSCRIBE_SIGNING_KEY:?Set a separate scoped unsubscribe secret}
+      JOBINDEX_WEB_PASSWORD: ${JOBINDEX_WEB_PASSWORD:?Set web password}
+      JOBINDEX_HEALTH_HOST: ${JOBINDEX_DOMAIN:?Set the TLS hostname}
+      JOBINDEX_TRUSTED_PROXY_CIDRS: 172.30.40.2/32
+    networks:
+      proxy: {ipv4_address: 172.30.40.3}
+      web-db: {}
+    depends_on:
+      db: {condition: service_healthy}
+
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      JOBINDEX_DOMAIN: ${JOBINDEX_DOMAIN:?Set the TLS hostname (or localhost for local TLS)}
+    ports: ["${JOBINDEX_HTTP_BIND:-0.0.0.0:80}:80", "${JOBINDEX_HTTPS_BIND:-0.0.0.0:443}:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    networks:
+      proxy: {ipv4_address: 172.30.40.2}
+      proxy-egress: {}
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      web: {condition: service_healthy}
+
+  notifier:
+    <<: *app
+    profiles: [notifications]
+    restart: unless-stopped
+    command: [python, manage.py, run_notifications]
+    environment:
+      <<: *common-env
+      DJANGO_SETTINGS_MODULE: jobindex.settings_notify
+      # Never inherit the web session/verification/reset signing secret.
+      DJANGO_SECRET_KEY: ${JOBINDEX_NOTIFY_SECRET_KEY:?Set a unique notifier-only secret}
+      JOBINDEX_UNSUBSCRIBE_SIGNING_KEY: ${JOBINDEX_UNSUBSCRIBE_SIGNING_KEY:?Set a separate scoped unsubscribe secret}
+      JOBINDEX_NOTIFY_PASSWORD: ${JOBINDEX_NOTIFY_PASSWORD:?Set notifier password}
+      JOBINDEX_EMAIL_PROVIDER: ${JOBINDEX_EMAIL_PROVIDER:-resend}
+      JOBINDEX_FROM_EMAIL: ${JOBINDEX_FROM_EMAIL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      JOBINDEX_SMTP_HOST: ${JOBINDEX_SMTP_HOST:-mailpit}
+      JOBINDEX_SMTP_PORT: ${JOBINDEX_SMTP_PORT:-1025}
+      JOBINDEX_SMTP_USERNAME: ${JOBINDEX_SMTP_USERNAME:-}
+      JOBINDEX_SMTP_PASSWORD: ${JOBINDEX_SMTP_PASSWORD:-}
+      JOBINDEX_SMTP_USE_TLS: ${JOBINDEX_SMTP_USE_TLS:-false}
+    networks: [notify-db, notify-egress, mail]
+    healthcheck:
+      test: [CMD, python, manage.py, check, --database, default]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+    depends_on:
+      db: {condition: service_healthy}
+
+  worker:
+    <<: *app
+    profiles: [source]
+    restart: "no"
+    command: [python, manage.py, run_source_worker]
+    environment:
+      <<: *common-env
+      DJANGO_SETTINGS_MODULE: jobindex.settings_worker
+      DJANGO_SECRET_KEY: ${JOBINDEX_WORKER_SECRET_KEY:-}
+      JOBINDEX_WORKER_USER: ${JOBINDEX_WORKER_USER:-}
+      JOBINDEX_WORKER_PASSWORD: ${JOBINDEX_WORKER_PASSWORD:-}
+      # Configure SourceIntegration.configuration.secret_env=JOBINDEX_SOURCE_TOKEN
+      # only after exact source approval; this secret reaches no other service.
+      JOBINDEX_SOURCE_TOKEN: ${JOBINDEX_SOURCE_TOKEN:-}
+    networks: [worker-db, source-egress]
+    healthcheck:
+      test: [CMD, python, manage.py, check, --database, default]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+    depends_on:
+      db: {condition: service_healthy}
+
+  ops:
+    <<: *app
+    profiles: [operations]
+    restart: "no"
+    entrypoint: [python, manage.py]
+    command: [help]
+    environment:
+      <<: *common-env
+      DJANGO_SETTINGS_MODULE: jobindex.settings_ops
+      DJANGO_SECRET_KEY: ${JOBINDEX_OPS_SECRET_KEY:-}
+      JOBINDEX_OPS_PASSWORD: ${JOBINDEX_OPS_PASSWORD:?Set operations password}
+    networks: [ops-db]
+    healthcheck: {disable: true}
+
+  migrate:
+    <<: *app
+    profiles: [operations]
+    restart: "no"
+    command: [python, manage.py, migrate, --noinput]
+    environment:
+      <<: *common-env
+      DJANGO_SETTINGS_MODULE: jobindex.settings_migrate
+      DJANGO_SECRET_KEY: ${JOBINDEX_MIGRATION_SECRET_KEY:-}
+      JOBINDEX_MIGRATION_PASSWORD: ${JOBINDEX_MIGRATION_PASSWORD:?Set migration password}
+    networks: [migrate-db]
+    healthcheck: {disable: true}
+
+  mailpit:
+    image: axllent/mailpit:latest@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    profiles: [local-mail]
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_DATABASE: /tmp/mailpit.db
+      MP_ENABLE_SPAMASSASSIN: "false"
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [mail]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  proxy:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.40.0/29}]
+  web-db: {internal: true}
+  notify-db: {internal: true}
+  worker-db: {internal: true}
+  ops-db: {internal: true}
+  migrate-db: {internal: true}
+  mail: {internal: true}
+  proxy-egress: {}
+  notify-egress: {}
+  source-egress: {}
+volumes:
+  database:
+  caddy-data:
+  caddy-config:

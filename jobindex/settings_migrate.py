@@ -1,5 +1,9 @@
 """Protected local schema commands, never a web-serving capability."""
 
+from .capabilities import require_isolated_environment
+
+require_isolated_environment("migrate")
+
 from .settings_common import *
 
 DATABASES = {

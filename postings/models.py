@@ -66,6 +66,10 @@ class SourceAuthorization(models.Model):
 class Job(models.Model):
     id = models.BigAutoField(primary_key=True)
     created_at = models.DateTimeField(default=timezone.now)
+    created_scope = models.ForeignKey(
+        SourceScope, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="created_jobs",
+    )
 
 
 class IngestionRun(models.Model):
@@ -345,3 +349,54 @@ class SyntheticDemoPosting(models.Model):
     class Meta:
         managed = False
         db_table = "postings_synthetic_demo"
+
+
+class CatalogPosting(models.Model):
+    """Per-operation, field-minimized live read model; never a writable posting."""
+
+    posting_id = models.BigIntegerField(primary_key=True)
+    job_id = models.BigIntegerField()
+    title = models.CharField(max_length=300)
+    employer_name = models.CharField(max_length=240)
+    description_text = models.TextField(null=True)
+    content_kind = models.CharField(max_length=16)
+    seniority = models.CharField(max_length=64, null=True)
+    source_seniority_text = models.TextField(null=True)
+    work_authorization_text = models.TextField(null=True)
+    sponsorship_text = models.TextField(null=True)
+    source_published_at = models.DateTimeField(null=True)
+    source_updated_at = models.DateTimeField(null=True)
+    first_observed_at = models.DateTimeField()
+    last_observed_at = models.DateTimeField()
+    last_content_changed_at = models.DateTimeField()
+    content_revision = models.PositiveIntegerField()
+    application_url = models.URLField(max_length=2048)
+    application_link_kind = models.CharField(max_length=10)
+    source_url = models.URLField(max_length=2048, null=True)
+    source_name = models.CharField(max_length=80)
+    attribution_text = models.TextField(null=True)
+    locations = models.JSONField()
+    compensation = models.JSONField()
+    index_allowed = models.BooleanField()
+
+    class Meta:
+        abstract = True
+        managed = False
+
+
+class PublicPosting(CatalogPosting):
+    class Meta:
+        managed = False
+        db_table = "postings_public_display"
+
+
+class ApiPosting(CatalogPosting):
+    class Meta:
+        managed = False
+        db_table = "postings_public_api"
+
+
+class NotificationPosting(CatalogPosting):
+    class Meta:
+        managed = False
+        db_table = "postings_public_notify"

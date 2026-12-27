@@ -35,6 +35,7 @@
           {% endfor %}
         </select>
       </div>
+      {% include "catalog/salary_controls.html" with parameters=filters %}
     </div>
     <p id="location-help" class="help">Location matches a case-insensitive literal substring of supplied location text, city, region or country code. No wildcard, geographic or remote-country inference is applied. Canadian and foreign offices can match on postings already eligible for this demo.</p>
     <p id="work-model-help" class="help">Location and work model must match the same supplied location. Unknown work model means an explicit unknown, or a posting with no locations when the location filter is blank.</p>
@@ -48,11 +49,8 @@
 <section class="results" aria-labelledby="results-title">
   <div class="section-heading">
     <h2 id="results-title">{% if query.strip or has_filters %}Matching postings{% else %}Browse postings{% endif %}</h2>
-    <span class="muted">{{ postings|length }} shown{% if has_more %} · more available{% endif %}</span>
+    <span class="muted">{{ postings|length }} shown on this page</span>
   </div>
-  {% if has_more %}
-  <p class="refine" role="status">Showing the first 20 matches, not all results. Add search terms or refine the filters to narrow the collection.</p>
-  {% endif %}
   {% if postings %}
   <ul class="result-list">
     {% for posting in postings %}
@@ -61,7 +59,7 @@
         <p class="employer">{{ posting.employer_name }}</p>
         <h3><a href="{% url 'synthetic-detail' posting.posting_id %}{% if query_string %}?{{ query_string }}{% endif %}">{{ posting.title }}</a></h3>
         <div class="tags"><span>{% if posting.content_kind == "snippet" %}Snippet only{% else %}Full description{% endif %}</span><span>Seniority: {{ posting.seniority|default:"Unknown" }}</span></div>
-        <p class="snippet">{{ posting.description_text|truncatechars:260 }}</p>
+        <p class="snippet">{{ posting.description_excerpt }}</p>
         <ul class="location-summary" aria-label="Fixture locations">
           {% for location in posting.locations %}
           <li>{{ location.original_text|default:"Location not stated" }} <span class="muted">· {{ location.work_model|default:"unknown" }}</span></li>
@@ -78,6 +76,7 @@
     <p>{% if query.strip or has_filters %}No postings match the current search and filters. Try fewer search terms or broader filters, or <a href="{% url 'synthetic-search' %}">browse the whole collection</a>.{% else %}There are no postings to browse in this snapshot.{% endif %} Only currently eligible synthetic fixture rows appear here.</p>
   </div>
   {% endif %}
+  {% include "catalog/pagination.html" %}
   <p class="snapshot">Demo snapshot: <time datetime="{{ snapshot_at|date:'c' }}">{{ snapshot_at|date:"Y-m-d H:i T" }}</time>. Fixture observation times describe synthetic data, not current vacancy freshness.</p>
 </section>
 {% endblock %}

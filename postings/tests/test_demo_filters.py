@@ -6,10 +6,9 @@ from django.db import connection
 from django.test import TransactionTestCase
 
 from postings.demo_access import demo_snapshot
-from postings.demo_filters import filter_postings, parse_filters
+from postings.catalog import filtered_postings, parse_search, search_page
 from postings.ingestion import ingest_fixture
 from postings.models import PostingLocation, SourcePosting, SourceScope, SyntheticDemoPosting
-from postings.search import ranked_matches
 from postings.validation import FixtureError
 
 
@@ -63,10 +62,10 @@ class SyntheticDemoFilterTests(TransactionTestCase):
     def matches(self, *, query="", limit=None, **values):
         # Private IDs are only a test assertion aid, never a production query.
         identities = dict(SourcePosting.objects.values_list("pk", "external_id"))
-        filters = parse_filters(values)
+        filters = parse_search({**values, "q": query})
         with demo_snapshot():
-            queryset = filter_postings(SyntheticDemoPosting.objects.all(), filters)
-            queryset = ranked_matches(queryset, query) if query else queryset.order_by("pk")
+            queryset = filtered_postings(SyntheticDemoPosting.objects.all(), filters)
+            queryset = queryset if query else queryset.order_by("pk")
             if limit is not None:
                 queryset = queryset[:limit]
             return [identities[row.pk] for row in queryset]

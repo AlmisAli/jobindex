@@ -1,0 +1,8 @@
+{% extends "catalog/base.html" %}
+{% block title %}{{ title }} · JobIndexer{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if message %}<p role="status">{{ message }}</p>{% endif %}
+{% if form or confirm %}<form method="post">{% csrf_token %}{{ form.as_p }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button type="submit">{{ submit_label|default:"Continue" }}</button></form>{% endif %}
+<nav aria-label="Account"><a href="{% url 'accounts:login' %}">Log in</a> · <a href="{% url 'accounts:signup' %}">Create account</a> · <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>{% if user.is_authenticated %} · <a href="{% url 'accounts:password_change' %}">Change password</a> · <a href="{% url 'accounts:delete' %}">Delete account</a>{% endif %}</nav>
+{% endblock %}

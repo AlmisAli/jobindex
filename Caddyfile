@@ -1,0 +1,18 @@
+{
+	# Local TLS: JOBINDEX_DOMAIN=localhost. Public DNS and inbound 80/443
+	# plus protected persistent /data are prerequisites for public ACME TLS.
+	admin localhost:2019
+}
+
+{$JOBINDEX_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy web:8000 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+	}
+	# No access log: URLs can contain account and unsubscribe capabilities.
+}

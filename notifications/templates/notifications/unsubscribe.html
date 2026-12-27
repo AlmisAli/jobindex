@@ -1,0 +1,2 @@
+{% extends "catalog/base.html" %}
+{% block content %}{% if complete %}<h1>Unsubscribed</h1><p>Email job alerts are disabled. You can opt in again in account preferences. Messages already accepted by the email provider cannot be recalled.</p>{% else %}<h1>Unsubscribe from job alerts?</h1><p>This disables all JobIndexer job alerts for this account.</p><form method="post"><input type="hidden" name="List-Unsubscribe" value="One-Click"><button type="submit">Unsubscribe</button></form>{% endif %}{% endblock %}
