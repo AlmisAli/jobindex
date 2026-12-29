@@ -1,10 +1,12 @@
 """Deterministic PostgreSQL query regressions, without mocked query results."""
 from decimal import Decimal
+from datetime import datetime, timedelta, timezone
 import time
 
 from django.core import signing
 from django.db import connection, models
 from django.test import SimpleTestCase, TransactionTestCase, override_settings
+from notifications.test_fixtures import PublicAlertFixture
 
 from postings.catalog import filtered_postings, parse_search, search_page
 from postings.validation import FixtureError
@@ -21,6 +23,7 @@ class QueryPosting(models.Model):
     locations = models.JSONField(default=list)
     compensation = models.JSONField(default=list)
     index_allowed = models.BooleanField(default=True)
+    first_observed_at = models.DateTimeField(null=True)
 
     class Meta:
         managed = False
@@ -50,7 +53,7 @@ class CatalogQueryTests(TransactionTestCase):
                 title varchar(300) NOT NULL, employer_name varchar(240) NOT NULL,
                 description_text text, seniority varchar(16) NOT NULL,
                 locations jsonb NOT NULL, compensation jsonb NOT NULL,
-                index_allowed boolean NOT NULL)""")
+                index_allowed boolean NOT NULL, first_observed_at timestamptz)""")
 
     def tearDown(self):
         with connection.cursor() as cursor:
@@ -204,17 +207,91 @@ class CatalogQueryTests(TransactionTestCase):
         with override_settings(SECRET_KEY="different-key", SECRET_KEY_FALLBACKS=[]), self.assertRaises(FixtureError):
             self.page(cursor=cursor)
 
+    def test_newest_nulls_ties_backward_and_state_binding(self):
+        stamp = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        for pk in range(1, 46):
+            self.add(pk, first_observed_at=stamp if pk <= 25 else None)
+        self.add(100, first_observed_at=stamp + timedelta(days=1))
+        self.add(101, job=1, first_observed_at=stamp - timedelta(days=1))
+        p = {"sort": "newest"}
+        first = self.page(p)
+        second = self.page(p, cursor=first["next_cursor"])
+        third = self.page(p, cursor=second["next_cursor"])
+        self.assertEqual([r["posting_id"] for r in first["rows"]], [100, *range(1, 20)])
+        self.assertEqual([r["posting_id"] for r in second["rows"]], list(range(20, 40)))
+        self.assertEqual([r["posting_id"] for r in third["rows"]], list(range(40, 46)))
+        self.assertEqual(self.page(p, cursor=third["previous_cursor"])["rows"], second["rows"])
+        self.assertEqual(self.page(p, cursor=second["previous_cursor"])["rows"], first["rows"])
+        for sort in ("recommended", "title"):
+            with self.assertRaises(FixtureError):
+                self.page({"sort": sort}, cursor=first["next_cursor"])
+        decoded = signing.loads(first["next_cursor"], salt="catalog.page.v1")
+        for value in (True, 1, "2026-12-01", "2026-12-01T00:00:00", "invalid"):
+            with self.subTest(value=value), self.assertRaises(FixtureError):
+                self.page(p, cursor=signing.dumps({**decoded, "k": value}, salt="catalog.page.v1"))
+
+    def test_title_sort_overrides_query_rank_and_detail_uses_same_source(self):
+        from catalog.views import _matching_detail
+        self.add(1, title="Zulu Quasar")
+        self.add(2, title="Alpha Developer")
+        self.add(3, job=1, title="Beta Quasar")
+        p = parse_search({"q": "quasar", "sort": "title"})
+        page = self.page(p)
+        self.assertEqual([row["posting_id"] for row in page["rows"]], [2, 3])
+        detail = _matching_detail(QueryPosting.objects.filter(job_id=1), p)
+        self.assertEqual(detail["posting_id"], 3)
+        self.assertEqual(detail["description_text"], "quasar experiment")
+        QueryPosting.objects.filter(pk=3).update(index_allowed=False)
+        self.assertEqual(_matching_detail(QueryPosting.objects.filter(job_id=1), p)["posting_id"], 1)
+
+    def test_exact_total_counts_job_identity_and_count_failure_rolls_back(self):
+        from catalog.service import public_snapshot
+        from catalog.views import _total_count
+        from unittest.mock import patch
+        self.add(1)
+        self.add(2, job=1)
+        self.add(3, index_allowed=False)
+        self.add(4, locations=[office(name="Boston")])
+        with public_snapshot():
+            self.assertEqual(_total_count(QueryPosting.objects.all(), parse_search({})), 2)
+            self.assertEqual(_total_count(QueryPosting.objects.all(), parse_search({"location": "Ottawa"})), 1)
+
+            def database_failure(*args, **kwargs):
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT 1 / 0")
+
+            with patch("django.db.models.query.QuerySet.count", side_effect=database_failure):
+                self.assertIsNone(_total_count(QueryPosting.objects.all(), parse_search({})))
+            # The real statement error must not poison the surrounding snapshot.
+            self.assertEqual(QueryPosting.objects.count(), 4)
+            with connection.cursor() as cursor:
+                cursor.execute("SHOW statement_timeout")
+                self.assertNotEqual(cursor.fetchone()[0], "1500ms")
+
+    def test_suggestions_are_bounded_distinct_literal_and_index_filtered(self):
+        from catalog.views import _location_suggestions
+        for pk in range(1, 13):
+            self.add(pk, locations=[office(name=f"Ottawa {pk:02}")])
+        self.add(20, locations=[office(name="Hidden Ottawa")], index_allowed=False)
+        self.add(21, locations=[office(name="Ottawa 01")])
+        values, rows = _location_suggestions(QueryPosting.objects.all(), "ottawa")
+        self.assertEqual(values, [f"Ottawa {pk:02}" for pk in range(1, 9)])
+        self.assertEqual(len(rows), 8)
+        self.assertEqual(_location_suggestions(QueryPosting.objects.all(), "%_")[0], [])
+
 
 class SearchValidationTests(SimpleTestCase):
     def test_salary_state_is_json_safe_decimal_canonical_and_default_explicit(self):
         state = parse_search({"min_salary": "000100.1", "currency": "CAD", "period": "year"})
         self.assertEqual(state["min_salary"], "100.10")
         self.assertEqual(state["basis"], "explicit")
+        self.assertEqual(state["sort"], "recommended")
         self.assertNotIn("cursor", state)
         for values in ({"min_salary": "1"}, {"min_salary": "NaN"}, {"min_salary": "1e3"},
                        {"min_salary": "1.001"}, {"min_salary": "-1"}, {"min_salary": 1.2},
                        {"min_salary": Decimal("1")}, {"currency": "cad"}, {"period": "annual"},
                        {"basis": "estimated"}, {"q": "x" * 257}, {"q": "a\x00"},
+                       {"sort": "popular"}, {"sort": None},
                        {"min_salary": "2", "max_salary": "1", "currency": "CAD", "period": "year"}):
             with self.subTest(values=values), self.assertRaises(FixtureError):
                 parse_search(values)
@@ -246,3 +323,125 @@ class SyntheticPublicBoundaryTests(TransactionTestCase):
         self.assertEqual(api_detail(factory.get("/api/v1/jobs/1/"), 1).status_code, 404)
         self.assertEqual(api_search(factory.post("/api/v1/jobs/")).status_code, 405)
         self.assertEqual(api_search(factory.get("/api/v1/jobs/", {"min_salary": "10"})).status_code, 400)
+
+
+class DisplayContractTests(PublicAlertFixture, TransactionTestCase):
+    """Real permission views and requests; renderer interception observes context."""
+
+    def setUp(self):
+        super().setUp()
+        from django.test import RequestFactory
+        from postings.models import PostingLocation
+        self.factory = RequestFactory()
+        PostingLocation.objects.create(
+            posting=self.posting, location_key="ottawa", original_text="Ottawa",
+            city="Ottawa", country_code="CA", work_model="hybrid",
+        )
+
+    def request(self, path="/", parameters=None, **headers):
+        request = self.factory.get(path, parameters or {}, **headers)
+        request.user = self.user
+        return request
+
+    def render_context(self, view, request, *args):
+        from django.http import HttpResponse
+        from unittest.mock import patch
+        with patch("catalog.views.render", return_value=HttpResponse()) as renderer:
+            response = view(request, *args)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        return renderer.call_args.args[1:3]
+
+    def revise(self, **changes):
+        from postings.models import SourceAuthorization
+        run = self.posting.latest_valid_run
+        authorization = SourceAuthorization.objects.get(pk=run.authorization_id)
+        authorization.pk = None
+        authorization.revision += 1
+        for key, value in changes.items():
+            setattr(authorization, key, value)
+        authorization.save()
+        run.authorization = authorization
+        run.save(update_fields=["authorization"])
+
+    def test_fragments_use_display_permission_not_api_and_include_owner_saved_state(self):
+        import json
+        from accounts.models import SavedJob
+        from catalog.views import api_detail, api_search, detail, search
+        self.revise(permitted_actions=["store", "normalize", "display", "index"])
+        saved = SavedJob.objects.create(user=self.user, job_id=self.posting.job_id)
+        template, context = self.render_context(search, self.request(HTTP_X_JOBINDEX_FRAGMENT="search"))
+        self.assertEqual(template, "catalog/workspace.html")
+        self.assertEqual(context["total_count"], 1)
+        self.assertEqual(context["selected_job"]["description_text"], self.posting.description_text)
+        self.assertEqual(context["saved_job_pk"], saved.pk)
+        self.assertEqual(context["postings"][0]["saved_job_pk"], saved.pk)
+        template, context = self.render_context(
+            detail, self.request(HTTP_X_JOBINDEX_FRAGMENT="detail"), self.posting.job_id,
+        )
+        self.assertEqual(template, "catalog/detail_content.html")
+        self.assertEqual(context["saved_job_pk"], saved.pk)
+        response = api_search(self.request("/api/v1/jobs/", HTTP_X_JOBINDEX_FRAGMENT="search"))
+        self.assertEqual(json.loads(response.content)["jobs"], [])
+        self.assertEqual(api_detail(self.request(), self.posting.job_id).status_code, 404)
+
+    def test_full_search_selected_job_filter_chips_and_api_excludes_private_ids(self):
+        import json
+        from accounts.models import SavedJob, User
+        from catalog.views import api_search, search
+        other = User.objects.create_user(username="other@example.com", email="other@example.com", password="passphrase")
+        SavedJob.objects.create(user=other, job_id=self.posting.job_id)
+        template, context = self.render_context(
+            search, self.request(parameters={"job": self.posting.job_id, "sort": "newest"}),
+        )
+        self.assertEqual(template, "catalog/search.html")
+        self.assertFalse(context["has_filters"])
+        self.assertEqual(context["filter_chips"], [])
+        self.assertIsNone(context["saved_job_pk"])
+        self.assertEqual(context["selected_job"]["posting_id"], self.posting.pk)
+        _, context = self.render_context(
+            search, self.request(parameters={"location": "Ottawa", "sort": "title"}),
+        )
+        self.assertTrue(context["has_filters"])
+        self.assertEqual(len(context["filter_chips"]), 1)
+        self.assertIn("sort=title", context["filter_chips"][0]["remove_url"])
+        self.assertNotIn("location=", context["filter_chips"][0]["remove_url"])
+        _, context = self.render_context(
+            search, self.request(parameters={"job": self.posting.job_id, "location": "Boston"}),
+        )
+        self.assertIsNone(context["selected_job"])
+        self.assertEqual(context["total_count"], 0)
+        SavedJob.objects.create(user=self.user, job_id=self.posting.job_id)
+        payload = json.loads(api_search(self.request()).content)["jobs"][0]
+        self.assertNotIn("saved_job_pk", payload)
+        self.assertNotIn("posting_id", payload)
+
+    def test_location_endpoint_never_leaks_denied_or_redacted_fields(self):
+        import json
+        from catalog.views import locations
+        from postings.publication import PUBLIC_FIELDS
+        response = locations(self.request("/locations/", {"q": "ot"}))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content), {"suggestions": ["Ottawa"]})
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(json.loads(locations(self.request("/locations/", {"q": "o"})).content), {"suggestions": []})
+        self.assertEqual(locations(self.request("/locations/", {"q": "o" * 129})).status_code, 400)
+        self.assertEqual(locations(self.factory.post("/locations/")).status_code, 405)
+        self.revise(permitted_fields=sorted(PUBLIC_FIELDS - {"locations"}))
+        self.assertEqual(json.loads(locations(self.request("/locations/", {"q": "ot"})).content), {"suggestions": []})
+        self.revise(permitted_fields=sorted(PUBLIC_FIELDS), permitted_actions=["store", "normalize", "index", "api"])
+        self.assertEqual(json.loads(locations(self.request("/locations/", {"q": "ot"})).content), {"suggestions": []})
+
+    def test_unindexed_direct_details_preserve_operation_separation(self):
+        import json
+        from catalog.views import api_detail, api_search, detail, locations, search
+        self.revise(permitted_actions=["store", "normalize", "display", "api"])
+        _, context = self.render_context(search, self.request())
+        self.assertEqual(context["postings"], [])
+        self.assertEqual(context["total_count"], 0)
+        self.assertIsNone(context["selected_job"])
+        _, context = self.render_context(detail, self.request(), self.posting.job_id)
+        self.assertEqual(context["posting"]["job_id"], self.posting.job_id)
+        self.assertEqual(api_detail(self.request(), self.posting.job_id).status_code, 200)
+        self.assertEqual(json.loads(api_search(self.request()).content)["jobs"], [])
+        self.assertEqual(json.loads(locations(self.request("/locations/", {"q": "ot"})).content), {"suggestions": []})

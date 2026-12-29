@@ -4,8 +4,8 @@ from django.contrib.auth.forms import AuthenticationForm
 from .models import User
 
 class SignupForm(forms.Form):
-    email = forms.EmailField(max_length=150)
-    password = forms.CharField(widget=forms.PasswordInput, max_length=128)
+    email = forms.EmailField(max_length=150, help_text="We'll send a verification link. Email alerts stay off until you choose to enable them.")
+    password = forms.CharField(widget=forms.PasswordInput, max_length=128, help_text=password_validation.password_validators_help_text_html())
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
@@ -26,8 +26,8 @@ class EmailForm(forms.Form):
     email = forms.EmailField(max_length=150)
 
 class NewPasswordForm(forms.Form):
-    password = forms.CharField(widget=forms.PasswordInput, max_length=128)
-    password_confirm = forms.CharField(widget=forms.PasswordInput, max_length=128)
+    password = forms.CharField(label="New password", widget=forms.PasswordInput, max_length=128, help_text=password_validation.password_validators_help_text_html())
+    password_confirm = forms.CharField(label="Confirm new password", widget=forms.PasswordInput, max_length=128)
 
     def __init__(self, *args, user=None, **kwargs):
         self.user = user
@@ -42,7 +42,7 @@ class NewPasswordForm(forms.Form):
         return data
 
 class PreferencesForm(forms.Form):
-    alerts_enabled = forms.BooleanField(required=False, label="Email me new matching jobs")
+    alerts_enabled = forms.BooleanField(required=False, label="Enable email job alerts", help_text="Opt in to alerts for saved searches you enable. A verified email is required. You can turn alerts off at any time.")
 
 class DeleteForm(forms.Form):
     password = forms.CharField(widget=forms.PasswordInput, max_length=128)

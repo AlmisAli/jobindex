@@ -1,6 +1,5 @@
 import uuid
 from django.core import signing
-from django.http import HttpResponseBadRequest
 from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -19,14 +18,14 @@ def unsubscribe(request,token):
     except (signing.BadSignature,ValueError,TypeError):
         user = None
     if not user or not token_matches(user,data,"unsubscribe"):
-        return HttpResponseBadRequest("This unsubscribe link is invalid or expired.")
+        return render(request, "notifications/unsubscribe.html", {"error": "This unsubscribe link is invalid or expired."}, status=400)
     if request.method == "POST":
         if request.POST.get("List-Unsubscribe") != "One-Click":
-            return HttpResponseBadRequest("Confirmation required.")
+            return render(request, "notifications/unsubscribe.html", {"error": "Confirmation required. Open the unsubscribe link and confirm your choice."}, status=400)
         with user_lock(user.pk):
             user = User.objects.filter(pk=user.pk).first()
             if not user or not token_matches(user,data,"unsubscribe"):
-                return HttpResponseBadRequest("This unsubscribe link is invalid or expired.")
+                return render(request, "notifications/unsubscribe.html", {"error": "This unsubscribe link is invalid or expired."}, status=400)
             user.alerts_enabled = False
             user.unsubscribe_nonce = uuid.uuid4()
             user.save(update_fields=["alerts_enabled","unsubscribe_nonce"])

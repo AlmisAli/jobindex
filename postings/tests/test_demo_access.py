@@ -20,7 +20,7 @@ SCOPE_KEY = "synthetic:canada-tech:v1"
 PUBLIC_COLUMNS = {
     "posting_id", "title", "employer_name", "description_text", "content_kind", "seniority",
     "source_seniority_text", "work_authorization_text", "sponsorship_text",
-    "source_published_at", "source_updated_at", "last_observed_at", "locations", "compensation",
+    "source_published_at", "source_updated_at", "first_observed_at", "last_observed_at", "locations", "compensation",
 }
 LOCATION_KEYS = {"location_key", "original_text", "city", "region", "country_code", "work_model"}
 COMPENSATION_KEYS = {

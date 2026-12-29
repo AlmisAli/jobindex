@@ -1,2 +1,9 @@
 {% extends "catalog/base.html" %}
-{% block content %}{% if complete %}<h1>Unsubscribed</h1><p>Email job alerts are disabled. You can opt in again in account preferences. Messages already accepted by the email provider cannot be recalled.</p>{% else %}<h1>Unsubscribe from job alerts?</h1><p>This disables all JobIndexer job alerts for this account.</p><form method="post"><input type="hidden" name="List-Unsubscribe" value="One-Click"><button type="submit">Unsubscribe</button></form>{% endif %}{% endblock %}
+{% block title %}{% if error %}Link unavailable{% elif complete %}Unsubscribed{% else %}Unsubscribe from alerts{% endif %} · JobIndexer{% endblock %}
+{% block content %}
+<div class="auth-shell"><section class="auth-card stack" aria-labelledby="unsubscribe-title"><p class="eyebrow">Your inbox, your choice</p>
+{% if error %}<h1 id="unsubscribe-title">Link unavailable</h1><p role="alert">{{ error }}</p><p>You can manage job alerts in your account settings.</p><a class="btn btn-secondary" href="{% url 'accounts:preferences' %}">Account settings</a>
+{% elif complete %}<h1 id="unsubscribe-title">Unsubscribed</h1><p role="status">Email job alerts are disabled.</p><p class="muted">You can opt in again in account settings. Messages already accepted by the email provider cannot be recalled.</p><a class="btn btn-secondary" href="{% url 'accounts:preferences' %}">Account settings</a>
+{% else %}<h1 id="unsubscribe-title">Unsubscribe from job alerts?</h1><p>This disables all JobIndexer job alerts for this account. Your saved jobs and searches will stay in place.</p><form method="post"><input type="hidden" name="List-Unsubscribe" value="One-Click"><button class="btn btn-primary" type="submit">Unsubscribe from alerts</button></form>
+{% endif %}<a href="{% url 'catalog:search' %}">Back to jobs</a></section></div>
+{% endblock %}

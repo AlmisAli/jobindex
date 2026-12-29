@@ -44,9 +44,9 @@ def _search_state(request):
     return {
         "parameters": parameters, "cursor": cursor,
         "query": parameters["q"], "filters": filters,
-        "has_filters": any(value for key, value in filters.items() if key != "basis") or filters["basis"] != "explicit",
+        "has_filters": any(value for key, value in filters.items() if key not in ("basis", "sort")) or filters["basis"] != "explicit",
         "query_string": urlencode({**{key: value for key, value in parameters.items() if value}, **({"cursor": cursor} if cursor else {})}),
-        "clear_filters_query": urlencode({"q": parameters["q"]}) if parameters["q"] else "",
+        "clear_filters_query": urlencode({key: value for key, value in parameters.items() if key in ("q", "sort") and value}),
     }
 
 

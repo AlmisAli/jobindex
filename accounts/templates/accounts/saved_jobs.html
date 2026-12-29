@@ -1,2 +1,24 @@
 {% extends "catalog/base.html" %}
-{% block content %}<h1>Saved jobs</h1><ul>{% for saved, job in items %}<li>{% if job %}<a href="{% url 'catalog:detail' job_id=job.job_id %}">{{ job.title }}</a> — {{ job.employer_name }}{% else %}This job is no longer available.{% endif %}<form method="post" action="{% url 'accounts:delete_saved_job' pk=saved.pk %}">{% csrf_token %}<button type="submit">Remove</button></form></li>{% empty %}<li>No saved jobs yet.</li>{% endfor %}</ul>{% endblock %}
+{% block title %}Saved jobs · JobIndexer{% endblock %}
+{% block content %}
+<div class="account-shell">
+{% include "accounts/navigation.html" %}
+<section class="account-panel" aria-labelledby="saved-jobs-title">
+<header class="page-heading"><p class="eyebrow">Your shortlist</p><h1 id="saved-jobs-title">Saved jobs</h1><p class="muted">Keep the opportunities you want to come back to.</p></header>
+<div class="account-card-list">
+{% for saved, job in items %}
+<article class="job-card" data-account-item>
+{% if job %}
+<div class="account-card-header"><span class="company-mark" aria-hidden="true">{{ job.employer_name|first }}</span><div><p class="job-card-meta">{{ job.employer_name }}</p><h2 class="job-card-title"><a href="{% url 'catalog:detail' job_id=job.job_id %}">{{ job.title }}</a></h2></div></div>
+<div class="job-tags">{% for location in job.locations %}{% if location.original_text %}<span class="badge">{% include "catalog/components/icon.html" with name="map-pin" %} {{ location.original_text }}</span>{% elif location.city %}<span class="badge">{{ location.city }}{% if location.country_code %}, {{ location.country_code }}{% endif %}</span>{% endif %}{% if location.work_model and location.work_model != 'unknown' %}<span class="badge">{{ location.work_model|capfirst }}</span>{% endif %}{% endfor %}</div>
+{% if job.source_url %}<p class="source-note"><a href="{{ job.source_url }}" rel="external noopener noreferrer" target="_blank">{{ job.attribution_text|default:job.source_name }}</a></p>{% elif job.source_name %}<p class="source-note">{{ job.attribution_text|default:job.source_name }}</p>{% endif %}
+{% for salary in job.compensation %}{% if forloop.first %}<p class="card-compensation">{% include "catalog/components/pay.html" %}</p>{% endif %}{% endfor %}
+{% else %}<h2 class="job-card-title">Unavailable job</h2><p class="muted">This job is no longer available.</p>{% endif %}
+<p class="field-hint">Saved {{ saved.created_at|date:"M j, Y" }}</p>
+<div class="job-card-actions">{% if job %}<a class="btn btn-secondary" href="{% url 'catalog:detail' job_id=job.job_id %}">View job {% include "catalog/components/icon.html" with name="arrow-right" %}</a>{% endif %}<form method="post" action="{% url 'accounts:delete_saved_job' pk=saved.pk %}" data-account-form data-account-remove>{% csrf_token %}<button class="btn btn-ghost" type="submit">{% include "catalog/components/icon.html" with name="trash" %} Remove</button><p data-account-status role="status" class="field-hint"></p></form></div>
+</article>
+{% empty %}<div class="empty-state"><h2>Your shortlist starts here</h2><p>Save a job while browsing to find it here later.</p><a class="btn btn-primary" href="{% url 'catalog:search' %}">Explore jobs {% include "catalog/components/icon.html" with name="arrow-right" %}</a></div>{% endfor %}
+</div>
+<div class="empty-state" data-account-empty hidden><h2>No saved jobs</h2><p>Your shortlist is clear. Find your next opportunity.</p><a class="btn btn-primary" href="{% url 'catalog:search' %}">Explore jobs</a></div>
+</section></div>
+{% endblock %}

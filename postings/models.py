@@ -343,6 +343,7 @@ class SyntheticDemoPosting(models.Model):
     source_published_at = models.DateTimeField(null=True)
     source_updated_at = models.DateTimeField(null=True)
     last_observed_at = models.DateTimeField()
+    first_observed_at = models.DateTimeField()
     locations = models.JSONField()
     compensation = models.JSONField()
 

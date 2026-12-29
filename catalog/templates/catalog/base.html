@@ -1,4 +1,26 @@
 {% load static %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}JobIndexer{% endblock %}</title><link rel="stylesheet" href="{% static 'catalog/site.css' %}"></head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="{% url 'catalog:search' %}">JobIndexer</a><nav aria-label="Account">{% if user.is_authenticated %}<a href="{% url 'accounts:saved_jobs' %}">Saved jobs</a><a href="{% url 'accounts:saved_searches' %}">Saved searches</a><a href="{% url 'accounts:preferences' %}">Preferences</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>{% else %}<a href="{% url 'accounts:login' %}">Sign in</a><a href="{% url 'accounts:signup' %}">Create account</a>{% endif %}</nav></header>
-<main id="main">{% if messages %}<ul class="messages" aria-label="Messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}{% block content %}{% endblock %}</main><footer>Source-provided job information may change. Check the original source before applying. No account is required to browse.</footer></body></html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>{% block title %}JobIndexer{% endblock %}</title>
+<script src="{% static 'catalog/theme.js' %}"></script>
+<link rel="stylesheet" href="{% static 'catalog/site.css' %}">
+<script src="{% static 'catalog/app.js' %}" defer></script>
+<script src="{% static 'accounts/account.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="app-header"><div class="header-inner">
+<a class="brand" href="{% url 'catalog:search' %}" aria-label="JobIndexer home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>JobIndexer<span class="brand-dot" aria-hidden="true">.</span></a>
+<nav class="desktop-nav" aria-label="Main navigation"><a href="{% url 'catalog:search' %}"{% if request.resolver_match.namespace == 'catalog' %} aria-current="page"{% endif %}>Find jobs</a>{% if user.is_authenticated %}<a href="{% url 'accounts:saved_jobs' %}"{% if request.resolver_match.url_name == 'saved_jobs' %} aria-current="page"{% endif %}>Saved jobs</a><a href="{% url 'accounts:saved_searches' %}"{% if request.resolver_match.url_name == 'saved_searches' %} aria-current="page"{% endif %}>Saved searches</a>{% endif %}</nav>
+<div class="header-actions">
+<details class="theme-menu" data-menu><summary class="icon-button" aria-label="Change appearance" title="Change appearance">{% include 'catalog/components/icon.html' with name='sun' %}</summary><div class="menu-popover" role="menu" aria-label="Appearance"><p class="menu-label">Appearance</p><button type="button" role="menuitemradio" aria-checked="false" data-theme-option="light">{% include 'catalog/components/icon.html' with name='sun' %}Light</button><button type="button" role="menuitemradio" aria-checked="false" data-theme-option="dark">{% include 'catalog/components/icon.html' with name='moon' %}Dark</button><button type="button" role="menuitemradio" aria-checked="true" data-theme-option="system">{% include 'catalog/components/icon.html' with name='monitor' %}System</button></div></details>
+{% if user.is_authenticated %}<details class="account-menu" data-menu><summary class="btn btn-secondary">{% include 'catalog/components/icon.html' with name='user' %}<span>Account</span>{% include 'catalog/components/icon.html' with name='chevron-down' %}</summary><div class="menu-popover" role="menu" aria-label="Your account"><p class="menu-label">Your workspace</p><a role="menuitem" href="{% url 'accounts:saved_jobs' %}">{% include 'catalog/components/icon.html' with name='bookmark' %}Saved jobs</a><a role="menuitem" href="{% url 'accounts:saved_searches' %}">{% include 'catalog/components/icon.html' with name='bell' %}Saved searches</a><a role="menuitem" href="{% url 'accounts:preferences' %}">{% include 'catalog/components/icon.html' with name='settings' %}Settings</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button role="menuitem" type="submit">{% include 'catalog/components/icon.html' with name='log-out' %}Sign out</button></form></div></details>
+{% else %}<a class="btn btn-ghost" href="{% url 'accounts:login' %}">Sign in</a><a class="btn btn-primary header-signup" href="{% url 'accounts:signup' %}">Get started{% include 'catalog/components/icon.html' with name='arrow-right' %}</a>{% endif %}
+</div></div></header>
+<main id="main" class="app-main {% block main_class %}{% endblock %}">
+{% if messages %}<div class="messages" aria-label="Notifications">{% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer class="app-footer"><span class="footer-brand">JobIndexer</span><p>Source information can change. Check the original posting before applying.</p><a href="{% url 'catalog:search' %}">Find your next role{% include 'catalog/components/icon.html' with name='arrow-up-right' %}</a></footer>
+<div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+</body></html>
