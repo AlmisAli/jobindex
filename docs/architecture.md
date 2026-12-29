@@ -39,6 +39,8 @@ Compose gives the web process only proxy and web/database networks; it has no in
 
 No broker, external search store, inline HTTP-to-worker calls or generic service framework is introduced. Templates deliver the core flows without client JavaScript.
 
+The consumer redesign adds small local JavaScript controllers for same-origin HTML fragments, abortable/debounced search, native dialogs, owner-scoped mutation feedback and persistent appearance. Django still renders all core pages; no separate frontend runtime, HTMX dependency, external font or UI library is required. Full-page and fragment paths share operation-specific publication checks.
+
 ## Execution and consistency
 
 - Each source worker polls only its bound source. PostgreSQL due time, daily request counters and lease token prevent overlapping requests; a per-source advisory lock serializes writes and rights disposition. Independent source processes supply bounded cross-source concurrency; deployment operators choose the number of explicitly provisioned workers.

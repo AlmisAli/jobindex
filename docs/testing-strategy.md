@@ -4,7 +4,7 @@
 
 This is the acceptance strategy, not blanket evidence. [Current integration verification](local-development.md#integration-verification-evidence) records PostgreSQL regressions plus actual scoped source/ops lifecycle, browser pagination, account reset/session invalidation, saved state, Mailpit alert/unsubscribe, production-mode loopback Caddy/Gunicorn and encrypted isolated recovery. Automated discovery used an explicitly offline HTML transport substitute; no real source/email was exercised. Windows symlink and POSIX-only skips are declared. CI/manual release workflows are implemented, but remote execution/publication and production quality/load acceptance must not be inferred from local equivalents.
 
-Use the [product requirements](product-requirements.md), [architecture](architecture.md), [roadmap](roadmap.md), [architecture decision records](adr/) and [source evaluation register](source-evaluation-register.md) as the baseline. The approved design is a Python/Django modular monolith, separately running isolated ingestion workers, PostgreSQL as the authoritative store and initial full-text search engine, and Django templates with selective HTMX. Public web/API access is separated from private data, worker and administrative infrastructure. These are design requirements, not claims of deployed safeguards.
+Use the [product requirements](product-requirements.md), [architecture](architecture.md), [roadmap](roadmap.md), [architecture decision records](adr/) and [source evaluation register](source-evaluation-register.md) as the baseline. The implemented design is a Python/Django modular monolith, separately running isolated ingestion workers, PostgreSQL as the authoritative store and initial full-text search engine, and Django templates progressively enhanced with local JavaScript. Public web/API access is separated from private data, worker and administrative infrastructure. Implementation is not a claim of production deployment.
 
 The full product scope remains in view. The owner authorized consolidated implementation of the remaining features; [the roadmap](roadmap.md) records implemented coverage and unresolved external acceptance rather than omitting later modules. Source rights, production activation and numeric quality/service targets remain separate gates.
 
@@ -22,6 +22,17 @@ The feature review packet should contain:
 
 Never publish real credentials, personal information, private logs or unauthorized posting content in test reports, screenshots, fixtures or public build artifacts. Redact evidence without concealing failures. Human acceptance is separate from automated test success.
 
+For a frontend smoke assessment, use the [local runtime](local-development.md#start-and-exercise-the-runtime) and disposable accounts. These are steps to execute, not claims of passed tests or captured screenshots:
+
+1. On the ordinary catalog, record the expected empty state without fabricating approval, jobs or counts. Use only isolated original fictional fixtures for populated-flow checks; identify that environment in any evidence and never present its listings as product data.
+2. Search, combine/reset filters, remove chips, and submit invalid salary combinations. Check `recommended` (keyword rank, otherwise title), `newest` (first observed) and `title` against fixture facts. Page forward/back with enough fixtures; change sort/filters and confirm old signed cursors are rejected. Verify matching distinct-job totals where available, and that unavailable totals are not replaced with guessed numbers.
+3. Type a two-character location fragment and use keyboard/mouse suggestions; verify only display/index-permitted location fields contribute, including permission withdrawal. API-only rights must not expose suggestions, and display/index rights need not grant API access. Check free-text search when suggestions fail and test the no-suggestion empty state.
+4. Open details and return to results on desktop and mobile; check filter dialogs, URL/history/back/forward, focus restoration, loading, no-result and unavailable/error states. Repeat search, filters, sorting, pagination, details, saved-job and saved-search submissions with JavaScript disabled using native links/forms.
+5. Select light, dark and system; reload, navigate to account pages and open a second tab. Check OS preference changes in system mode and usable behavior when local storage is blocked. Inspect narrow layouts, keyboard focus, dialog Escape behavior and reduced motion.
+6. Sign in with disposable users, save/unsave jobs and save/rerun searches with sort preserved; check ownership denial, expired sessions, CSRF rejection and unavailable jobs. Alert opt-in must still require verified email and preferences consent. Inspect same-origin HTML fragment requests and mutation JSON responses, and confirm CSP still limits scripts/connections to `'self'` with no external font/UI requests.
+
+Attach only outcomes actually observed, with revision, viewport/browser and fixture provenance; list unrun or blocked cases explicitly. No screenshot, automated frontend pass or new email-delivery evidence is established by this checklist.
+
 ## Fixtures and determinism
 
 Prefer small synthetic postings, source responses and accounts created for testing. Any third-party fixture requires recorded permission for its intended storage, use and redistribution; approval to call an API is not automatically approval to commit its responses. Track approved provenance and retention without exposing secrets. Do not fetch live sources, create real accounts or send real notifications in ordinary test runs.
@@ -32,7 +43,7 @@ Fixtures should cover disagreement and incomplete evidence, not only clean examp
 
 ## Feature-to-test map
 
-The map describes target evidence, not a claim that all cases are implemented. The synthetic subset above is exercised; live adapters, public interfaces, scheduling and delivery remain unimplemented.
+The map describes target evidence, not a claim that every case has passed. Historical synthetic feature evidence and integrated product evidence are recorded separately in the runbook; implemented adapters and public/account/scheduling/delivery interfaces do not imply authorized live sources or production acceptance.
 
 | Area | Meaningful unit and integration cases | Feature smoke proof |
 | --- | --- | --- |

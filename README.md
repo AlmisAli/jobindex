@@ -11,7 +11,8 @@ A Canadian technology job search/indexing application built with Django and Post
 - PostgreSQL row-level isolation bound to the authenticated source login, not a caller-selected scope variable; workers cannot read accounts or delivery credentials.
 - Operator-reviewed exact cross-source grouping/unmerge with preserved source facts and audit. No fuzzy automatic merging or mixed-source field synthesis.
 - Search/detail pages and `/api/v1/jobs/` / `/api/v1/jobs/<job_id>/`: operation-specific permission views, current eligibility, minimized fields, attribution, freshness, abuse limits and a fresh delivery recheck.
-- Full-text search, location/work-model/seniority and exact-decimal salary filters; signed, search-bound forward/backward keyset pagination, 20 results per page.
+- Full-text search, location/work-model/seniority and exact-decimal salary filters; canonical server-side recommended/newest/title sorting and signed, search-and-sort-bound forward/backward keyset pagination, 20 results per page.
+  The responsive results/detail workspace uses progressive same-origin enhancements over native links and forms, with mobile filters and persistent light/dark/system appearance. Counts and location suggestions use permission-filtered catalog data, never invented listings or totals.
 - Accounts, email verification, password reset/change, saved jobs/searches, explicit alert consent, unsubscribe and account deletion.
 - Durable provider-independent mail outbox: **Mailpit SMTP locally; Resend HTTPS in production**. Only new jobs with explicit source publication dates after subscription generate alerts. Send/retry rechecks preferences, publication permissions and current content.
 - Permission-gated automated discovery from one approved employer HTML endpoint into an inert candidate registry. No traversal or automatic approval of discovered links.
@@ -34,9 +35,13 @@ Web: <http://localhost:8000/>. Mailpit: <http://localhost:8025/>. Use only dispo
 
 `run_local_web` binds only `127.0.0.1` and needs no migration-history grants. Django `runserver` is not supported with the restricted web identity. The readiness-only profile remains separate; it is not the product web profile.
 
+The frontend uses local CSS, JavaScript and icons with system fonts, not external font/UI dependencies. Search/details load same-origin HTML fragments; enhanced save actions use CSRF-protected POSTs and JSON responses. Native navigation and forms remain usable without JavaScript. See the runbook for [frontend behavior](docs/local-development.md#start-and-exercise-the-runtime) and the testing strategy for [smoke steps](docs/testing-strategy.md#evidence-required-per-feature); these descriptions are not new verification evidence.
+
 ## Verification
 
 Local evidence and limitations are recorded in [the runbook](docs/local-development.md#integration-verification-evidence): PostgreSQL regressions; actual scoped worker/group/expiry/purge flows; browser pagination/account/mail/unsubscribe; production-mode Gunicorn/Caddy on loopback TLS; and encrypted backup restored to a network-isolated database. This is not a live-source quality study, production load benchmark or independent security assessment.
+
+The [frontend review packet](docs/frontend-review.md) records the redesign's 208-test run, actual account/search/mail browser flows and reviewed desktop/tablet/mobile screenshots. Populated screenshots use isolated fictional test fixtures; the ordinary local catalog remains empty.
 
 SMTP cannot guarantee exactly-once delivery across a crash after provider acceptance. Stable message IDs and bounded retries reduce ambiguity; Resend uses a stable idempotency key and unchanged request fingerprint. An accepted message is not proof of inbox delivery, and already accepted mail cannot be recalled by unsubscribe.
 
