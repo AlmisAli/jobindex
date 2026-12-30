@@ -20,3 +20,12 @@ venv
 htmlcov
 staticfiles
 node_modules
+# Original local visual fixtures are not shipped in the application image.
+jobindex/settings_visual.py
+jobindex/visual_urls.py
+catalog/visual_boundary.py
+catalog/visual_data.py
+catalog/visual_search.py
+catalog/visual_views.py
+catalog/management/commands/run_local_visual.py
+catalog/test_visual.py

@@ -2,6 +2,7 @@ import copy
 import json
 import socket
 from unittest.mock import Mock, patch
+from datetime import datetime, timezone
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 from postings.validation import FixtureError, validate_record
@@ -130,6 +131,17 @@ class ParserTests(SimpleTestCase):
 
 
 class TransportTests(SimpleTestCase):
+    def test_retry_after_seconds_and_http_date_have_safe_deadlines(self):
+        from indexing.transport import retry_deadline
+        clock = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
+        with patch('indexing.transport.datetime') as patched:
+            patched.now.return_value = clock
+            self.assertEqual(retry_deadline(' 7200 '), datetime(2026, 12, 30, 14, tzinfo=timezone.utc))
+        self.assertEqual(retry_deadline('Wed, 30 Dec 2026 14:00:00 GMT'),
+                         datetime(2026, 12, 30, 14, tzinfo=timezone.utc))
+        for value in (None, '', '-1', 'untrusted-header', '１２'):
+            self.assertIsNone(retry_deadline(value))
+
     def test_wire_budget_counts_headers_and_chunk_framing(self):
         import io
         wire=WireBudget(io.BytesIO(b'header\r\nbody'),limit=10)

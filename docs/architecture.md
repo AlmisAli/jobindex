@@ -1,6 +1,6 @@
 # Architecture baseline
 
-Status: locally implemented Django/PostgreSQL modular monolith, with separate web, source-worker, notifier, operations, migration and backup capabilities. Original fictional data exercises the complete reachable product. No real source is approved or production service deployed. [Launch gates](roadmap.md#remaining-launch-gates) remain explicit.
+Status: locally implemented Django/PostgreSQL modular monolith, with separate web, source-worker, notifier, operations, migration and backup capabilities. Original fictional data exercises the broad product; a reviewed Jobicy public-API scope now supplies real local listings. No production service is deployed. [Launch gates](roadmap.md#remaining-launch-gates) remain explicit.
 
 ## Approved decisions and current integration
 
@@ -39,11 +39,11 @@ Compose gives the web process only proxy and web/database networks; it has no in
 
 No broker, external search store, inline HTTP-to-worker calls or generic service framework is introduced. Templates deliver the core flows without client JavaScript.
 
-The consumer redesign adds small local JavaScript controllers for same-origin HTML fragments, abortable/debounced search, native dialogs, owner-scoped mutation feedback and persistent appearance. Django still renders all core pages; no separate frontend runtime, HTMX dependency, external font or UI library is required. Full-page and fragment paths share operation-specific publication checks.
+The compact workspace compiles Tailwind utilities, bundles Flowbite Collapse, uses self-hosted HTMX for same-origin HTML fragments and serves a Lucide SVG sprite. Existing controllers retain cancellation, sequencing, history, native dialogs, owner-scoped mutation feedback and appearance. Django still renders core pages; no separate frontend runtime, CDN or external fonts are needed. Full-page and fragment paths share operation-specific publication checks. A database-free local visual profile uses original fictional rows and is excluded from the production image.
 
 ## Execution and consistency
 
-- Each source worker polls only its bound source. PostgreSQL due time, daily request counters and lease token prevent overlapping requests; a per-source advisory lock serializes writes and rights disposition. Independent source processes supply bounded cross-source concurrency; deployment operators choose the number of explicitly provisioned workers.
+- Each source worker polls only its bound source. The trusted-host scheduler runs bounded concurrent, credential-isolated subprocesses, never a shared Django worker. PostgreSQL due time, daily request counters and lease token prevent overlapping requests; a per-source advisory lock serializes writes and rights disposition. Jobicy uses one reviewed latest-ten request every four hours, not cursor traversal; six-hour freshness exclusion bounds old observations. HTTP 429 Retry-After can extend retry due time.
 - Default integration values are not approval: source configuration manifests must supply every budget. Exact review enables an integration; newer revoked/suspended/expired/incomplete permission never falls back to an older approval.
 - Lock order is source advisory lock → scope row → integration → run/posting. A security-definer helper permits scoped workers to lock their registry row without registry-update authority. Grouping locks all contributing scopes in sorted order. Erasure waits out ingestion before deleting source facts.
 - Facts remain on `SourcePosting`; `Job` is a grouping identity, not a merged title/salary/body. Private exact grouping requires matching application URL, employer, title and supplied locations across all contributors; unmerge creates new identities and an audit.
@@ -67,9 +67,9 @@ CI builds/checks/tests disposable original data without production credentials. 
 
 ## Remaining decisions and evidence
 
-- Exact first employer/feed and rights, access credentials, source limits/retention and representative permitted examples.
+- Additional employer/feed rights/access and representative coverage: Jobicy's explicit public reuse grant covers its bounded reviewed endpoint only; the 121 employer-board candidates remain unapproved.
 - Actual host/domain/DNS/firewall/egress, protected secrets/storage, backup retention/off-host copy and operator alerting destination.
 - Resend sender/domain verification and authorized real delivery/bounce/suppression testing.
 - Measurable relevance/classification/deduplication quality, freshness, throughput, latency, availability and cost targets on agreed workloads.
 
-Local smoke and regressions establish behavior under the declared fictional inputs, not these production acceptance claims. See [the executable runbook](local-development.md) and [access matrix](access-control-matrix.md).
+Local smoke and regressions establish behavior under original fictional inputs plus the bounded Jobicy live sample, not representative source quality or production acceptance. See [the executable runbook](local-development.md) and [access matrix](access-control-matrix.md).

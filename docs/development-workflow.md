@@ -2,7 +2,7 @@
 
 ## Current state and authority
 
-The owner merged the earlier source-neutral/synthetic, classification, status, projection, private search, browser and filter PRs, then authorized completing the remaining product in **one final integration PR with fewer routine approval stops**. The current integration adds source/lifecycle/public/account/mail/deployment operations and records exercised evidence in [local development](local-development.md). Source access/rights, production activation, real email and unresolved quantitative acceptance remain separate; no actual source or deployed service is claimed.
+The owner merged earlier source-neutral/synthetic, classification, status, projection, private search, browser and filter PRs, then authorized consolidated product completion with fewer routine approval stops. The later component/live-source request is tracked by [#13](https://github.com/AlmisAli/jobindex/issues/13). Current evidence includes original fictional workflows and a bounded Jobicy live integration under its explicit public reuse grant; see [local development](local-development.md). Production activation, real email, additional source rights and quantitative acceptance remain separate. A machine-recorded source review is not human feature acceptance.
 
 The human owner retains final authority over architecture, feature acceptance, publication and deployment. AI assistants may propose, draft and explain approved work; they must not treat their own review or a passing check as human acceptance. Unresolved architectural choices and feature-scope changes still require the owner's decision.
 

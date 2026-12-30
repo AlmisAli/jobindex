@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: the locally runnable product now implements ingestion/lifecycle, source-bound isolation, public search/detail/API with salary filters and pagination, permission-gated discovery, accounts/saved state/alerts and Docker/TLS/recovery operations. The owner authorized one final integration PR and selected Mailpit locally / Resend HTTPS for production. **No real source is approved, no production service is deployed and no real email was sent.** [Coverage and remaining acceptance](roadmap.md) distinguish local implementation from launch gates; the full requirements below remain in scope.
+Status: the locally runnable product implements ingestion/lifecycle, source-bound isolation, public search/detail/API with salary filters and pagination, permission-gated discovery, accounts/saved state/alerts and Docker/TLS/recovery operations. The component redesign adds self-hosted Tailwind/Flowbite/HTMX/Lucide and an isolated fictional visual workspace. A reviewed Jobicy public-API scope supplies real local jobs; 121 employer boards remain candidates, not integrations. **No production service is deployed and no real email was sent.** [Coverage and remaining acceptance](roadmap.md) distinguish bounded implementation evidence from launch gates; the full requirements below remain in scope.
 
 ## Purpose and users
 

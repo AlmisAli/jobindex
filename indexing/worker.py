@@ -11,13 +11,13 @@ from postings.models import SourceScope
 from postings.validation import FixtureError
 from .models import SourceIntegration, SourceCandidate
 from .security import require_worker, authorize, url_validator, deny
-from .transport import fetch
+from .transport import fetch, SourceRateLimited
 from .parsers import parse, parse_candidates
 from .ingestion import ingest_live, apply_removals
 from postings.publication import _hosts
 
 
-ADAPTERS = {'licensed_json', 'greenhouse', 'lever', 'jsonld'}
+ADAPTERS = {'licensed_json', 'greenhouse', 'lever', 'jsonld', 'jobicy'}
 
 
 def validate_integration(integration):
@@ -66,8 +66,16 @@ def validate_integration(integration):
         if integration.adapter == 'lever':
             if parts.hostname not in ('api.lever.co', 'api.eu.lever.co') or not parts.path.startswith('/v0/postings/') or len(parts.path.split('/')) != 4 or not parts.path.split('/')[-1] or parts.query != 'mode=json':
                 deny('lever_endpoint')
+        if integration.adapter == 'jobicy':
+            # The free remote feed is a bounded discovery window, never a full snapshot.
+            if integration.endpoint != 'https://jobicy.com/api/jobs?count=10&geo=canada&industry=engineering,data-science,cybersecurity':
+                deny('jobicy_endpoint')
+            if (c.get('authoritative_snapshot', False) or c.get('removal_mode', 'none') != 'none'
+                    or c.get('secret_env') or integration.max_records != 10
+                    or integration.interval_seconds < 3600 or integration.daily_request_limit > 24):
+                deny('jobicy_feed_policy')
 
-def execute_source(scope_key, local_file=None, *, discovery_hosts=None):
+def execute_source(scope_key, local_file=None, *, discovery_hosts=None, on_fetch=None):
     scope = SourceScope.objects.get(scope_key=scope_key)
     require_worker(scope)
     authorization = authorize(scope)
@@ -110,6 +118,8 @@ def execute_source(scope_key, local_file=None, *, discovery_hosts=None):
         if configured_file:
             if local_file is None or Path(local_file).resolve() != Path(configured_file).resolve():
                 deny('explicit_approved_local_file_required')
+            if on_fetch:
+                on_fetch()
             with Path(configured_file).open('rb') as stream:
                 payload = stream.read(integration.max_bytes + 1)
             if len(payload) > integration.max_bytes:
@@ -127,6 +137,8 @@ def execute_source(scope_key, local_file=None, *, discovery_hosts=None):
                 headers['Authorization'] = 'Bearer ' + secret
             # Authorize immediately before a network request; never inherit proxy configuration.
             authorize(scope, authorization.pk)
+            if on_fetch:
+                on_fetch()
             payload = fetch(integration.endpoint, max_bytes=integration.max_bytes,
                             timeout=integration.timeout_seconds, headers=headers)
         if discovery_hosts is None:
@@ -164,12 +176,17 @@ def execute_source(scope_key, local_file=None, *, discovery_hosts=None):
                 added = sum(SourceCandidate.objects.get_or_create(scope=scope, url=url,
                     defaults={'provider': 'unclassified', 'evidence_reference': current_auth.evidence_reference})[1]
                     for url in candidates)
-    except BaseException:
+    except BaseException as error:
         with transaction.atomic():
             current = SourceIntegration.objects.select_for_update().get(pk=integration.pk)
             if current.lease_token == token:
                 current.consecutive_failures += 1
-                current.next_due_at = timezone.now() + timedelta(seconds=min(86400, 60 * 2 ** min(current.consecutive_failures, 10)))
+                delay = min(86400, 60 * 2 ** min(current.consecutive_failures, 10))
+                if integration.adapter == 'jobicy':
+                    delay = max(delay, integration.interval_seconds)
+                current.next_due_at = timezone.now() + timedelta(seconds=delay)
+                if isinstance(error, SourceRateLimited) and error.retry_at is not None:
+                    current.next_due_at = max(current.next_due_at, error.retry_at)
                 current.last_error = 'source_attempt_failed'
                 current.lease_until = current.lease_token = None
                 current.save(update_fields=['consecutive_failures', 'next_due_at', 'last_error', 'lease_until', 'lease_token'])

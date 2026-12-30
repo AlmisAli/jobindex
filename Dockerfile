@@ -1,3 +1,14 @@
+# Compile pinned frontend dependencies; Node is not part of the runtime image.
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS frontend
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY frontend ./frontend
+COPY catalog ./catalog
+COPY accounts ./accounts
+COPY postings ./postings
+RUN npm run build:frontend
+
 # Official multi-platform image manifest, resolved from Docker Hub.
 FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 AS dependencies
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
@@ -17,6 +28,7 @@ COPY --chown=10001:10001 catalog ./catalog
 COPY --chown=10001:10001 accounts ./accounts
 COPY --chown=10001:10001 notifications ./notifications
 COPY --chown=10001:10001 indexing ./indexing
+COPY --from=frontend --chown=10001:10001 /build/catalog/static/catalog /app/catalog/static/catalog
 RUN install -d -o 10001 -g 10001 /app/staticfiles
 USER 10001:10001
 RUN python manage.py collectstatic --noinput --settings=jobindex.settings_assets

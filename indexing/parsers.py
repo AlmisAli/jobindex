@@ -3,6 +3,13 @@
 Greenhouse: docs.greenhouse.io/job-board.html GET /v1/boards/{token}/jobs?content=true.
 Lever: github.com/lever/postings-api GET /v0/postings/{site}?mode=json.
 JSON-LD: schema.org/JobPosting, exact approved employer page only (no link crawling).
+Jobicy: jobicy.com/jobs-rss-feed GET /api/jobs, public Jobicy listing links only.
+This bounded latest-page adapter is always partial, not a complete feed traversal.
+Only exact Canada/Anywhere/Worldwide eligibility labels are normalized; salary
+periods are exact explicit units, and salary location association stays unknown.
+The canonical schema has no expiry field: expiryDate can mark a listing closed;
+missing expiry stays unknown while the active feed establishes open source_state.
+Feed absence never means closed.
 licensed_json: project canonical schema_version=1/coverage/records envelope, supplied by
 an explicitly licensed feed owner. Every adapter requires an approved manifest.
 No Workday CXS, Ashby public aggregator, or guessed partner/API contracts are supported.
@@ -23,9 +30,9 @@ import json
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from decimal import Decimal
-from urllib.parse import urljoin, urldefrag
+from urllib.parse import urljoin, urldefrag, urlsplit, unquote
 from postings.publication import _safe_url
-from postings.validation import FixtureError, _pairs, _constant, _depth, parse_envelope, require
+from postings.validation import FixtureError, MAX_BYTES, _pairs, _constant, _depth, parse_envelope, require, timestamp
 
 
 class PlainText(HTMLParser):
@@ -193,6 +200,64 @@ def parse(adapter, payload, config, *, max_records=100, endpoint=''):
                     'upper_amount': salary.get('max'), 'currency': salary.get('currency'),
                     'period': None, 'basis': 'explicit', 'evidence': {'field': 'salaryRange'}}]
             records.append(item)
+    elif adapter == 'jobicy':
+        require(isinstance(payload, bytes) and len(payload) <= MAX_BYTES, 'input_size')
+        data = load(payload)
+        require(isinstance(data, dict) and data.get('success') is True
+                and type(data.get('statusCode')) is int and data['statusCode'] == 200,
+                'jobicy_success')
+        rows = data.get('jobs')
+        require(isinstance(rows, list), 'jobicy_schema')
+        require(len(rows) <= min(max_records, 100), 'record_limit')
+        require(type(data.get('jobCount')) is int and data['jobCount'] == len(rows),
+                'jobicy_count')
+        require(type(data.get('hasMore')) is bool and 'nextCursor' in data,
+                'jobicy_pagination')
+        cursor = data['nextCursor']
+        require(cursor is None or isinstance(cursor, str) and bool(cursor.strip()),
+                'jobicy_pagination')
+        require(data['hasMore'] == (cursor is not None), 'jobicy_pagination')
+        periods = {'hour': 'hour', 'hourly': 'hour', 'day': 'day', 'daily': 'day',
+                   'week': 'week', 'weekly': 'week', 'month': 'month', 'monthly': 'month',
+                   'year': 'year', 'yearly': 'year'}
+        for row in rows:
+            require(isinstance(row, dict) and type(row.get('id')) is int
+                    and row['id'] > 0, 'jobicy_identity')
+            supplied_url = row.get('url')
+            require(_safe_url(supplied_url, ['jobicy.com']), 'jobicy_url')
+            parts = urlsplit(supplied_url)
+            path = unquote(parts.path)
+            require(parts.netloc == 'jobicy.com' and '#' not in supplied_url
+                    and path.startswith('/jobs/') and bool(path[len('/jobs/'):].strip('/'))
+                    and '\\' not in path and not any(segment in ('.', '..') for segment in path.split('/')),
+                    'jobicy_url')
+            item = base(row['id'], row.get('jobTitle'), plain(row.get('jobDescription')),
+                        supplied_url, supplied_url, config)
+            item['employer_name'] = row.get('companyName')
+            item['application_link_kind'] = 'aggregator'
+            item['source_published_at'] = row.get('pubDate')
+            item['source_seniority_text'] = row.get('jobLevel')
+            expiry = timestamp(row.get('expiryDate'))
+            item['source_state'] = ('closed' if expiry is not None and expiry <= datetime.now(timezone.utc)
+                                    else 'open')
+            label = row.get('jobGeo')
+            require(isinstance(label, str) and bool(label.strip()), 'jobicy_location')
+            labels = [part.strip() for part in label.split(',')]
+            require(all(labels), 'jobicy_location')
+            item['locations'] = [location(label, country='CA' if label.strip() == 'Canada' else None,
+                                          work_model='remote')]
+            item['geography'] = {'eligible_countries': ['CA'] if 'Canada' in labels else None,
+                                 'worldwide': True if label.strip() in ('Anywhere', 'Worldwide') else None,
+                                 'restriction_text': label}
+            if row.get('salaryMin') is not None or row.get('salaryMax') is not None:
+                period = row.get('salaryPeriod')
+                require(period is None or isinstance(period, str), 'jobicy_salary_period')
+                item['compensation'] = [{'location_key': None, 'scope_kind': 'unknown',
+                    'scope_text': period, 'lower_amount': row.get('salaryMin'),
+                    'upper_amount': row.get('salaryMax'), 'currency': row.get('salaryCurrency'),
+                    'period': periods.get(period), 'basis': 'explicit',
+                    'evidence': {'fields': ['salaryMin', 'salaryMax', 'salaryCurrency', 'salaryPeriod']}}]
+            records.append(item)
     elif adapter == 'jsonld':
         page = JsonLDPage()
         try:
@@ -220,7 +285,6 @@ def parse(adapter, payload, config, *, max_records=100, endpoint=''):
             item['source_state'] = 'unknown'
             valid = row.get('validThrough')
             if valid:
-                from postings.validation import timestamp
                 item['source_state'] = 'open' if timestamp(valid) > datetime.now(timezone.utc) else 'closed'
             places = row.get('jobLocation', [])
             places = places if isinstance(places, list) else [places]
@@ -240,4 +304,4 @@ def parse(adapter, payload, config, *, max_records=100, endpoint=''):
         raise FixtureError('unsupported_adapter')
     require(len(records) <= max_records, 'record_limit')
     # Completeness is a separately reviewed manifest assertion, never inferred from success.
-    return {'schema_version': 1, 'coverage': 'complete' if config.get('authoritative_snapshot') is True else 'partial', 'records': records}
+    return {'schema_version': 1, 'coverage': 'complete' if adapter != 'jobicy' and config.get('authoritative_snapshot') is True else 'partial', 'records': records}
