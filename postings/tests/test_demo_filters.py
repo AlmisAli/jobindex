@@ -227,3 +227,22 @@ class SyntheticDemoFilterTests(TransactionTestCase):
         ):
             with self.subTest(values=values), self.assertRaises(FixtureError):
                 self.matches(**values)
+
+    def test_demo_newest_sort_uses_first_observation_and_signed_backward_pages(self):
+        rows = [record(f"original-{index:02}") for index in range(24)]
+        self.ingest("initial-pages", rows)
+        self.ingest("new-observation", [*rows, record("newest")], when=T0 + timedelta(hours=1))
+        p = parse_search({"sort": "newest"})
+        with demo_snapshot():
+            first = search_page(SyntheticDemoPosting.objects.all(), p, context="demo")
+            second = search_page(SyntheticDemoPosting.objects.all(), p, cursor=first["next_cursor"], context="demo")
+            back = search_page(SyntheticDemoPosting.objects.all(), p, cursor=second["previous_cursor"], context="demo")
+        newest = SourcePosting.objects.get(external_id="newest")
+        self.assertEqual(first["rows"][0]["posting_id"], newest.pk)
+        self.assertEqual(first["rows"][0]["first_observed_at"], T0 + timedelta(hours=1))
+        self.assertEqual(len(first["rows"]), 20)
+        self.assertEqual(len(second["rows"]), 5)
+        self.assertEqual(back["rows"], first["rows"])
+        self.assertIn("sort=newest", first["query_string"])
+        with demo_snapshot(), self.assertRaises(FixtureError):
+            search_page(SyntheticDemoPosting.objects.all(), p, cursor=first["next_cursor"], context="display")

@@ -1,6 +1,6 @@
 # ADR 0004: Django templates with selective HTMX
 
-Status: accepted by the user during planning. Implementation status: not implemented.
+Status: accepted by the user during planning. The Django-template/progressive-enhancement architecture is implemented; the redesign uses local native JavaScript rather than introducing the planned HTMX library.
 
 ## Problem
 
@@ -18,6 +18,8 @@ Choose option 1. Render public pages in Django and add HTMX only where partial u
 
 This does not select a CSS framework, frontend asset toolchain, HTMX version or API library.
 
+Implementation note: the consumer frontend now fetches same-origin Django-rendered HTML fragments with a small local controller. Native fetch/AbortController handle debouncing, cancellation, history, split details and modal interactions without another dependency. Ordinary links/forms remain the fallback, and HTML does not substitute API permission for display permission. The original alternatives/decision above record the planning choice; [current browser evidence](../frontend-review.md) describes the delivered implementation.
+
 ## Consequences
 
 - One application stack for public HTML and backend behavior.
@@ -28,6 +30,6 @@ This does not select a CSS framework, frontend asset toolchain, HTMX version or 
 
 ## Verification obligations
 
-Use the actual browser for normal and HTMX flows, back/forward navigation, keyboard use and no-JavaScript core search. Confirm malicious source content does not execute in full or partial renders. There is no implemented UI to verify yet.
+Use the actual browser for full-page and fragment flows, back/forward navigation, keyboard use and no-JavaScript core search. Confirm malicious source content does not execute in full or partial renders. Record observed results separately from these obligations; the implemented frontend's review packet is linked above.
 
 Previous: [ADR 0003](0003-storage-and-search.md). Next: [ADR 0005 — Canadian eligibility](0005-canadian-eligibility.md).

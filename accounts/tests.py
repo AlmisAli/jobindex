@@ -184,6 +184,78 @@ class AccountTests(TestCase):
             self.assertEqual((row.state,row.text_body,row.recipient,row.metadata),("cancelled","","",{}))
         self.assertFalse(SavedSearch.objects.filter(pk=search.pk).exists())
 
+    def test_ajax_saved_search_keeps_sort_and_consent_explicit(self):
+        from urllib.parse import parse_qs, urlsplit
+        self.client.force_login(self.user)
+        headers = {"HTTP_X_JOBINDEX_ACTION": "1", "HTTP_ACCEPT": "application/json"}
+        url = reverse("accounts:save_search")
+        payload = {"name": "Remote engineer", "q": "engineer", "work_model": "remote", "sort": "newest"}
+        response = self.client.post(url, {**payload, "alerts_enabled": "on"}, **headers)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(response.json()["ok"])
+        self.assertFalse(SavedSearch.objects.filter(user=self.user).exists())
+        response = self.client.post(url, payload, **headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["redirect_url"], reverse("accounts:saved_searches"))
+        search = SavedSearch.objects.get(user=self.user)
+        self.assertFalse(search.alerts_enabled)
+        self.assertEqual(search.parameters["sort"], "newest")
+        response = self.client.get(reverse("accounts:saved_searches"))
+        run_url = response.context["items"][0].run_url
+        self.assertEqual(parse_qs(urlsplit(run_url).query)["sort"], ["newest"])
+        self.assertEqual(parse_qs(urlsplit(run_url).query)["q"], ["engineer"])
+        response = self.client.post(url, {**payload, "sort": "unsafe"}, **headers)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(SavedSearch.objects.filter(user=self.user).count(), 1)
+
+    def test_ajax_preferences_enforce_verification_and_search_ownership(self):
+        self.client.force_login(self.user)
+        headers = {"HTTP_X_JOBINDEX_ACTION": "1", "HTTP_ACCEPT": "application/json"}
+        response = self.client.post(reverse("accounts:preferences"), {"alerts_enabled": "on"}, **headers)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("alerts_enabled", response.json()["errors"])
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.alerts_enabled)
+        self.user.verified_at = timezone.now()
+        self.user.save(update_fields=["verified_at"])
+        response = self.client.post(reverse("accounts:preferences"), {"alerts_enabled": "on"}, **headers)
+        self.assertTrue(response.json()["ok"])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.alerts_enabled)
+        search = SavedSearch.objects.create(user=self.other, name="Private", parameters={})
+        for action in ("toggle_saved_search", "delete_saved_search"):
+            response = self.client.post(reverse("accounts:" + action, kwargs={"pk": search.pk}), {"alerts_enabled": "on"}, **headers)
+            self.assertEqual(response.status_code, 404)
+        search.refresh_from_db()
+        self.assertFalse(search.alerts_enabled)
+
+    def test_ajax_mutations_still_require_csrf(self):
+        from django.test import Client
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        response = client.post(reverse("accounts:save_search"), {"name": "Test"},
+                               HTTP_X_JOBINDEX_ACTION="1", HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(SavedSearch.objects.filter(user=self.user).exists())
+
+    def test_unsubscribe_error_does_not_change_alert_consent(self):
+        self.user.verified_at = timezone.now()
+        self.user.alerts_enabled = True
+        self.user.save(update_fields=["verified_at", "alerts_enabled"])
+        token = token_for(self.user, "unsubscribe")
+        url = reverse("notifications:unsubscribe", kwargs={"token": token})
+        response = self.client.post(url, {})
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.alerts_enabled)
+        invalid_url = reverse("notifications:unsubscribe", kwargs={"token": "invalid"})
+        for method in (self.client.get, self.client.post):
+            response = method(invalid_url)
+            self.assertEqual(response.status_code, 400)
+            self.assertNotContains(response, self.user.email, status_code=400)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.alerts_enabled)
+
 @override_settings(ROOT_URLCONF="jobindex.web_urls",SITE_URL="http://testserver")
 class SavedJobVisibilityTests(PublicAlertFixture, TransactionTestCase):
     def setUp(self):
@@ -237,3 +309,36 @@ class SavedJobVisibilityTests(PublicAlertFixture, TransactionTestCase):
             self.assertContains(response,"Saved jobs are temporarily unavailable",status_code=503)
             self.assertNotContains(response,"Original Engineer",status_code=503)
             self.assertNotContains(response,"private database diagnostic",status_code=503)
+
+    def test_ajax_save_and_remove_return_owner_scoped_toggle_actions(self):
+        headers = {"HTTP_X_JOBINDEX_ACTION": "1", "HTTP_ACCEPT": "application/json"}
+        save_url = reverse("accounts:save_job", kwargs={"job_id": self.posting.job_id})
+        response = self.client.post(save_url, **headers)
+        self.assertEqual(response.status_code, 200)
+        saved = SavedJob.objects.get(user=self.user, job_id=self.posting.job_id)
+        delete_url = reverse("accounts:delete_saved_job", kwargs={"pk": saved.pk})
+        self.assertEqual(response.json()["action_url"], delete_url)
+        self.assertTrue(response.json()["saved"])
+        self.assertEqual(response.json()["job_id"], self.posting.job_id)
+        self.assertEqual(SavedJob.objects.filter(user=self.user, job_id=self.posting.job_id).count(), 1)
+        response = self.client.post(delete_url, **headers)
+        self.assertEqual(response.json()["action_url"], save_url)
+        self.assertFalse(response.json()["saved"])
+        self.assertFalse(SavedJob.objects.filter(pk=saved.pk).exists())
+        response = self.client.post(delete_url, **headers)
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(response.json()["ok"])
+
+    def test_ajax_cannot_save_closed_job_or_remove_another_users_job(self):
+        from accounts.models import User
+        other = User.objects.create_user(username="saved-other@example.com", email="saved-other@example.com", password="Other-passphrase-872!")
+        saved = SavedJob.objects.create(user=other, job_id=self.posting.job_id)
+        headers = {"HTTP_X_JOBINDEX_ACTION": "1", "HTTP_ACCEPT": "application/json"}
+        response = self.client.post(reverse("accounts:delete_saved_job", kwargs={"pk": saved.pk}), **headers)
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(SavedJob.objects.filter(pk=saved.pk).exists())
+        self.posting.source_state = "closed"
+        self.posting.save(update_fields=["source_state"])
+        response = self.client.post(reverse("accounts:save_job", kwargs={"job_id": self.posting.job_id}), **headers)
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(response.json()["ok"])

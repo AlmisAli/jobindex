@@ -1,8 +1,39 @@
 {% extends "catalog/base.html" %}
 {% block title %}{{ title }} · JobIndexer{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-{% if message %}<p role="status">{{ message }}</p>{% endif %}
-{% if form or confirm %}<form method="post">{% csrf_token %}{{ form.as_p }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button type="submit">{{ submit_label|default:"Continue" }}</button></form>{% endif %}
-<nav aria-label="Account"><a href="{% url 'accounts:login' %}">Log in</a> · <a href="{% url 'accounts:signup' %}">Create account</a> · <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>{% if user.is_authenticated %} · <a href="{% url 'accounts:password_change' %}">Change password</a> · <a href="{% url 'accounts:delete' %}">Delete account</a>{% endif %}</nav>
+<div class="{% if user.is_authenticated %}account-shell{% else %}auth-shell{% endif %}">
+{% if user.is_authenticated %}{% include "accounts/navigation.html" %}{% endif %}
+<section class="{% if user.is_authenticated %}account-panel{% else %}auth-card{% endif %}" aria-labelledby="account-title">
+  <header class="page-heading"><p class="eyebrow">{% if user.is_authenticated %}Your account{% else %}Make your next move{% endif %}</p><h1 id="account-title">{{ title }}</h1>
+  {% if request.resolver_match.url_name == 'signup' %}<p class="muted">Save opportunities and searches. Get alerts only when you opt in.</p>{% elif request.resolver_match.url_name == 'login' %}<p class="muted">Pick up where your search left off.</p>{% elif request.resolver_match.url_name == 'password_reset' %}<p class="muted">Enter your email to request a secure password reset link.</p>{% endif %}</header>
+  {% if message %}<p class="surface" role="status">{{ message }}</p>{% endif %}
+  {% if account_section == 'preferences' %}
+  <section class="surface stack" aria-labelledby="identity-title"><h2 id="identity-title">Your details</h2><dl class="account-identity"><dt>Email address</dt><dd>{{ user.email }}</dd><dt>Verification</dt><dd>{% if user.verified_at %}<span class="badge">{% include "catalog/components/icon.html" with name="check" %} Verified</span>{% else %}<span class="badge">Not verified</span><p class="field-hint">Use the verification link sent when you signed up. If it expired, <a href="{% url 'accounts:signup' %}">request a new link by signing up with the same email</a>. Your password will not change.</p>{% endif %}</dd></dl><p class="field-hint">Your email is your sign-in identity and cannot be edited here.</p></section>
+  <h2>Email preferences</h2>
+  {% endif %}
+  {% if account_section == 'delete' %}<div class="surface"><p>This permanently deletes your account, saved jobs and saved searches, and cancels pending messages. This cannot be undone.</p><p>Enter your current password to confirm.</p></div>{% endif %}
+  {% if form or confirm %}
+  <form method="post" class="stack"{% if account_section == 'preferences' %} data-account-form{% endif %}>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    {% if field.is_hidden %}{{ field }}{% else %}
+    <div class="{% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% else %}stack{% endif %}" data-field="{{ field.name }}">
+      {% if field.field.widget.input_type == 'checkbox' %}<label class="field-label" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>{% else %}
+      <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="muted"> (required)</span>{% endif %}</label>
+      {% if field.field.widget.input_type == 'password' %}<div class="password-field">{{ field }}<button type="button" class="btn btn-ghost" data-password-toggle="{{ field.id_for_label }}" aria-controls="{{ field.id_for_label }}" aria-pressed="false" hidden>Show password</button></div>{% else %}{{ field }}{% endif %}
+      {% endif %}
+      {% if field.help_text %}<div class="field-hint" id="{{ field.auto_id }}_help">{{ field.help_text }}</div>{% endif %}
+      {% if field.errors %}<div class="field-errors" id="{{ field.auto_id }}_errors" role="alert">{{ field.errors }}</div>{% endif %}
+    </div>
+    {% endif %}{% endfor %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="account-actions"><button class="btn btn-primary" type="submit">{{ submit_label|default:"Continue" }}</button>{% if account_section == 'delete' %}<a class="btn btn-secondary" href="{% url 'accounts:preferences' %}">Keep my account</a>{% endif %}</div>
+    <p data-account-status role="status" class="field-hint"></p>
+  </form>
+  {% endif %}
+  {% if account_section == 'preferences' %}<section class="surface stack"><h2>Security</h2><p class="muted">Manage your password or permanently remove your account.</p><div class="account-actions"><a class="btn btn-secondary" href="{% url 'accounts:password_change' %}">{% include "catalog/components/icon.html" with name="lock" %} Change password</a><a class="btn btn-ghost" href="{% url 'accounts:delete' %}">Delete account</a></div></section>{% endif %}
+  {% if not user.is_authenticated %}<nav class="auth-links" aria-label="Account help"><a href="{% url 'accounts:login' %}">Log in</a><a href="{% url 'accounts:signup' %}">Create account</a><a href="{% url 'accounts:password_reset' %}">Forgot password?</a></nav>{% else %}{% if not account_section %}<p><a href="{% url 'accounts:preferences' %}">Back to account settings</a></p>{% endif %}{% endif %}
+</section>
+</div>
 {% endblock %}

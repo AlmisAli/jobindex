@@ -13,7 +13,7 @@ Expansion beyond Canadian-eligible technical and selected adjacent occupations i
 - [Modular monolith and isolated ingestion workers](adr/0001-architecture.md).
 - [Python and Django](adr/0002-backend.md).
 - [PostgreSQL and its full-text search](adr/0003-storage-and-search.md).
-- [Django templates with selective HTMX](adr/0004-frontend.md).
+- [Django templates with progressive enhancement](adr/0004-frontend.md); the implemented redesign uses local native JavaScript rather than adding the originally considered HTMX dependency.
 - [Explicit Canadian eligibility](adr/0005-canadian-eligibility.md).
 - [Separate job and source posting identity](adr/0006-posting-identity.md), initially singleton groups without automatic merging.
 - [Host virtualenv and local containerized PostgreSQL](adr/0007-local-development-runtime.md).

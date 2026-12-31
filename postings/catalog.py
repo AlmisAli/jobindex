@@ -8,6 +8,7 @@ import hashlib
 import math
 import json
 import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
@@ -49,6 +50,7 @@ def parse_search(values):
         "currency": text(values.get("currency", ""), 3, blank=True),
         "period": choice(values.get("period", ""), ("", *PERIOD_CHOICES)),
         "basis": choice(values.get("basis", "explicit"), ("explicit", "predicted", "any")),
+        "sort": choice(values.get("sort", "recommended"), ("recommended", "newest", "title")),
     }
     if parameters["currency"] and not re.fullmatch("[A-Z]{3}", parameters["currency"]):
         raise FixtureError("Use an uppercase currency code")
@@ -121,6 +123,33 @@ def _state(parameters):
     return hashlib.sha256(json.dumps(parameters, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def _sort(parameters):
+    if parameters["sort"] == "newest":
+        return "first_observed_at", True
+    if parameters["sort"] == "recommended" and parameters["q"]:
+        return "rank", True
+    return "title", False
+
+
+def search_ordering(parameters, *, backwards=False):
+    key, descending = _sort(parameters)
+    if key == "first_observed_at":
+        order = F(key).asc(nulls_first=True) if backwards else F(key).desc(nulls_last=True)
+    else:
+        order = ("-" if descending != backwards else "") + key
+    return (order, "-pk" if backwards else "pk")
+
+
+def matching_postings(queryset, parameters):
+    """Choose the same matching source for both list and detail before paging."""
+    p = parse_search(parameters)
+    candidates = filtered_postings(queryset, p)
+    if any(field.name == "job_id" for field in queryset.model._meta.fields):
+        representatives = candidates.order_by("job_id", *search_ordering(p)).distinct("job_id").values("pk")
+        candidates = candidates.filter(pk__in=Subquery(representatives))
+    return candidates
+
+
 def validate_cursor(cursor, parameters, context):
     if not cursor:
         return None
@@ -131,42 +160,58 @@ def validate_cursor(cursor, parameters, context):
         if (not isinstance(data, dict) or set(data) != {"s", "c", "d", "k", "p"}
                 or data["s"] != _state(parameters) or data["c"] != context
                 or data["d"] not in ("next", "previous") or type(data["p"]) is not int
-                or data["p"] <= 0 or not isinstance(data["k"], (str, float, int))):
+                or data["p"] <= 0):
             raise ValueError
-        if parameters["q"]:
+        key, _ = _sort(parameters)
+        if key == "rank":
             if type(data["k"]) is not float or not math.isfinite(data["k"]) or data["k"] < 0:
                 raise ValueError
+        elif key == "first_observed_at":
+            if data["k"] is not None:
+                if not isinstance(data["k"], str) or len(data["k"]) > 40:
+                    raise ValueError
+                stamp = datetime.fromisoformat(data["k"])
+                if stamp.tzinfo is None or stamp.utcoffset() is None:
+                    raise ValueError
+                data["k"] = stamp
         elif not isinstance(data["k"], str) or len(data["k"]) > 300:
             raise ValueError
         return data
-    except (signing.BadSignature, ValueError, TypeError):
+    except (signing.BadSignature, ValueError, TypeError, OverflowError):
         raise FixtureError("Invalid or expired page cursor") from None
 
 
 def search_page(queryset, parameters, *, cursor="", context="display"):
     p = parse_search(parameters)
     boundary = validate_cursor(cursor, p, context)
-    candidates = filtered_postings(queryset, p)
-    ranked = bool(p["q"])
-    fields = {field.name for field in queryset.model._meta.fields}
-    if "job_id" in fields:
-        representatives = candidates.order_by("job_id", *(["-rank"] if ranked else ["title"]), "pk").distinct("job_id").values("pk")
-        candidates = candidates.filter(pk__in=Subquery(representatives))
-    key = "rank" if ranked else "title"
-    backwards = boundary and boundary["d"] == "previous"
+    candidates = matching_postings(queryset, p)
+    key, descending = _sort(p)
+    backwards = bool(boundary and boundary["d"] == "previous")
     if boundary:
-        greater = (not backwards) != ranked
-        op = "gt" if greater else "lt"
+        op = "gt" if (not backwards) != descending else "lt"
         pk_op = "lt" if backwards else "gt"
-        candidates = candidates.filter(Q(**{f"{key}__{op}": boundary["k"]}) | Q(**{key: boundary["k"], f"pk__{pk_op}": boundary["p"]}))
-    ordering = (["rank", "-pk"] if ranked else ["-title", "-pk"]) if backwards else (["-rank", "pk"] if ranked else ["title", "pk"])
-    rows = list(candidates.order_by(*ordering).values()[:PAGE_SIZE + 1])
+        value = boundary["k"]
+        if key == "first_observed_at" and value is None:
+            predicate = Q(**{f"{key}__isnull": True, f"pk__{pk_op}": boundary["p"]})
+            if backwards:
+                predicate |= Q(**{f"{key}__isnull": False})
+        else:
+            predicate = Q(**{f"{key}__{op}": value}) | Q(**{key: value, f"pk__{pk_op}": boundary["p"]})
+            if key == "first_observed_at" and not backwards:
+                predicate |= Q(**{f"{key}__isnull": True})
+        candidates = candidates.filter(predicate)
+    rows = list(candidates.order_by(*search_ordering(p, backwards=backwards)).values()[:PAGE_SIZE + 1])
     more = len(rows) > PAGE_SIZE
     rows = rows[:PAGE_SIZE]
     if backwards:
         rows.reverse()
+
     def token(row, direction):
-        return signing.dumps({"s": _state(p), "c": context, "d": direction, "k": row[key], "p": row["posting_id"]}, salt="catalog.page.v1", compress=True)
+        value = row[key]
+        if isinstance(value, datetime):
+            value = value.isoformat()
+        return signing.dumps({"s": _state(p), "c": context, "d": direction, "k": value, "p": row["posting_id"]}, salt="catalog.page.v1", compress=True)
+
     previous = token(rows[0], "previous") if rows and (more if backwards else boundary is not None) else ""
     following = token(rows[-1], "next") if rows and (boundary is not None if backwards else more) else ""
     for row in rows:

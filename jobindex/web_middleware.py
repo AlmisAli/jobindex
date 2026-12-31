@@ -10,6 +10,12 @@ from django.http import HttpResponse, JsonResponse
 
 from catalog.throttle import consume_limit
 
+PRODUCT_CSP = (
+    "default-src 'none'; script-src 'self'; connect-src 'self'; "
+    "style-src 'self'; font-src 'self'; img-src 'self'; "
+    "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
+)
+
 
 class SafeEventFormatter(logging.Formatter):
     def format(self, record):
@@ -25,10 +31,7 @@ class ProductHeadersMiddleware:
         response = self.get_response(request)
         if not request.path.startswith(settings.STATIC_URL):
             response["Cache-Control"] = "no-store"
-        response["Content-Security-Policy"] = (
-            "default-src 'none'; style-src 'self'; img-src 'self'; "
-            "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-        )
+        response["Content-Security-Policy"] = PRODUCT_CSP
         response["X-Content-Type-Options"] = "nosniff"
         response["Referrer-Policy"] = "same-origin"
         response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
@@ -78,6 +81,7 @@ class RequestLimitMiddleware:
         if request.path == "/health/ready/":
             return self.get_response(request)
         api = request.path.startswith("/api/")
+        json_response = api or request.path == "/locations/"
         account = request.path.startswith(("/accounts/", "/notifications/"))
         group, limit = ("api", 60) if api else (("account", 20) if account else ("browse", 120))
         user = getattr(request, "user", None)
@@ -85,10 +89,10 @@ class RequestLimitMiddleware:
         try:
             allowed = consume_limit(f"{group}:{principal}", limit=limit, window_seconds=60)
         except DatabaseError:
-            return JsonResponse({"error": "unavailable"}, status=503) if api else HttpResponse(
+            return JsonResponse({"error": "unavailable"}, status=503) if json_response else HttpResponse(
                 "Service temporarily unavailable.", status=503, content_type="text/plain")
         if not allowed:
-            response = JsonResponse({"error": "rate_limited"}, status=429) if api else HttpResponse(
+            response = JsonResponse({"error": "rate_limited"}, status=429) if json_response else HttpResponse(
                 "Too many requests. Please try again shortly.", status=429, content_type="text/plain")
             response["Retry-After"] = "60"
             return response

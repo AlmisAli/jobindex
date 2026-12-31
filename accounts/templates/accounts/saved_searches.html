@@ -1,2 +1,18 @@
 {% extends "catalog/base.html" %}
-{% block content %}<h1>Saved searches</h1><p>Alerts require a verified email and an opt-in in <a href="{% url 'accounts:preferences' %}">preferences</a>. Only newly published matching jobs are emailed.</p><ul>{% for search in items %}<li><h2>{{ search.name }}</h2><dl>{% for key,value in search.parameters.items %}{% if value %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endif %}{% endfor %}</dl><form method="post" action="{% url 'accounts:toggle_saved_search' pk=search.pk %}">{% csrf_token %}<label><input type="checkbox" name="alerts_enabled" {% if search.alerts_enabled %}checked{% endif %}>Email new matches</label><button type="submit">Update alerts</button></form><form method="post" action="{% url 'accounts:delete_saved_search' pk=search.pk %}">{% csrf_token %}<button type="submit">Delete search</button></form></li>{% empty %}<li>No saved searches yet. Save a search from the jobs page.</li>{% endfor %}</ul>{% endblock %}
+{% block title %}Saved searches · JobIndexer{% endblock %}
+{% block content %}
+<div class="account-shell">{% include "accounts/navigation.html" %}
+<section class="account-panel" aria-labelledby="saved-searches-title">
+<header class="page-heading"><p class="eyebrow">Stay in the loop</p><h1 id="saved-searches-title">Saved searches</h1><p class="muted">Run your search again, or opt in to new opportunities.</p></header>
+<p class="surface">Alerts require a verified email and an opt-in in <a href="{% url 'accounts:preferences' %}">account settings</a>. Only newly published matching jobs are emailed. A search's alert setting takes effect only while global email alerts are enabled.</p>
+<div class="account-card-list">
+{% for search in items %}<article class="account-card surface stack" data-account-item>
+<div class="account-card-header"><div><h2>{{ search.name }}</h2><p class="field-hint">Saved {{ search.created_at|date:"M j, Y" }}</p></div><span class="badge" data-alert-state>{% if search.alerts_enabled %}Search alerts enabled{% else %}Search alerts off{% endif %}</span></div>
+<div class="job-tags">{% for chip in search.chips %}<span class="badge">{{ chip }}</span>{% empty %}<span class="badge">All jobs</span>{% endfor %}</div>
+<a class="btn btn-secondary" href="{{ search.run_url }}">Run search {% include "catalog/components/icon.html" with name="arrow-up-right" %}</a>
+<form method="post" action="{% url 'accounts:toggle_saved_search' pk=search.pk %}" class="stack" data-account-form data-account-alerts>{% csrf_token %}<label class="field-label checkbox-field" for="alerts-{{ search.pk }}"><input type="checkbox" id="alerts-{{ search.pk }}" name="alerts_enabled" {% if search.alerts_enabled %}checked{% endif %}>Email new matches for this search</label><div class="account-actions"><button class="btn btn-secondary" type="submit">Update alerts</button></div><p data-account-status role="status" class="field-hint"></p></form>
+<form method="post" action="{% url 'accounts:delete_saved_search' pk=search.pk %}" data-account-form data-account-remove>{% csrf_token %}<button class="btn btn-ghost" type="submit">{% include "catalog/components/icon.html" with name="trash" %} Delete search</button><p data-account-status role="status" class="field-hint"></p></form>
+</article>{% empty %}<div class="empty-state"><h2>Make a search worth saving</h2><p>Choose your filters, then save your search from the results.</p><a class="btn btn-primary" href="{% url 'catalog:search' %}">Explore jobs</a></div>{% endfor %}
+</div><div class="empty-state" data-account-empty hidden><h2>No saved searches</h2><p>Save a new search from the job results.</p><a class="btn btn-primary" href="{% url 'catalog:search' %}">Explore jobs</a></div>
+</section></div>
+{% endblock %}
