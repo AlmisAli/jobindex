@@ -147,6 +147,36 @@
   const showError = message => { inlineError.textContent = message; inlineError.hidden = false; };
   const hideError = () => { inlineError.hidden = true; inlineError.textContent = ''; };
   const parseHTML = html => new DOMParser().parseFromString(html, 'text/html');
+  // HTMX owns HTML transport only. This controller retains cancellation, history,
+  // focus and permission-withdrawal handling; no hx-* listener duplicates it.
+  const fragmentRequest = (url, signal, fragment) => new Promise((resolve, reject) => {
+    if (!window.htmx) {
+      location.assign(url);
+      reject(new DOMException('Native navigation', 'AbortError'));
+      return;
+    }
+    const source = document.createElement('span');
+    source.hidden = true;
+    document.body.append(source);
+    const abort = () => window.htmx.trigger(source, 'htmx:abort');
+    signal.addEventListener('abort', abort, {once: true});
+    const cleanup = () => { signal.removeEventListener('abort', abort); source.remove(); };
+    window.htmx.ajax('GET', url.href, {
+      source, target: source, swap: 'none',
+      headers: {'X-Jobindex-Fragment': fragment, 'Cache-Control': 'no-cache'},
+      handler: (_, info) => {
+        const xhr = info.xhr;
+        resolve({
+          ok: xhr.status >= 200 && xhr.status < 300,
+          status: xhr.status,
+          headers: {get: name => xhr.getResponseHeader(name)},
+          text: async () => xhr.responseText,
+        });
+      },
+    }).catch(() => reject(signal.aborted ? new DOMException('Cancelled', 'AbortError') : new TypeError('Connection lost')))
+      .finally(cleanup);
+    if (signal.aborted) abort();
+  });
   const controls = name => [...form.elements].filter(control => control.name === name);
   const setField = (name, value) => controls(name).forEach(control => {
     if (control.type === 'radio') control.checked = control.value === value;
@@ -217,8 +247,7 @@
     if (!pop) rememberPosition();
     setBusy(true); hideError(); announcement.textContent = 'Updating results.';
     try {
-      const response = await fetch(url, {signal: searchController.signal, credentials: 'same-origin', cache: 'no-store',
-        headers: {'X-Jobindex-Fragment': 'search'}});
+      const response = await fragmentRequest(url, searchController.signal, 'search');
       if (sequence !== searchSequence) return;
       if (!response.ok) {
         if (response.status === 429) retryAfter = Date.now() + (Number(response.headers.get('Retry-After')) || 60) * 1000;
@@ -259,8 +288,7 @@
     layout.dataset.mobileDetail = 'true';
     if (mobile.matches) panel.scrollIntoView({block: 'start', behavior: 'instant'});
     try {
-      const response = await fetch(url, {signal: detailController.signal, credentials: 'same-origin', cache: 'no-store',
-        headers: {'X-Jobindex-Fragment': 'detail'}});
+      const response = await fragmentRequest(url, detailController.signal, 'detail');
       if (sequence !== detailSequence) return;
       if (!response.ok) {
         const failure = new Error(response.status === 404 ? 'This job is no longer available. Try another role.' : 'This job is temporarily unavailable. Please try again.');

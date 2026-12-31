@@ -6,10 +6,37 @@ import ssl
 import time
 import queue
 import threading
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from django.core.management.base import CommandError
 from urllib.parse import urlsplit
 from .security import deny
 
 _resolver_slot = threading.BoundedSemaphore(1)
+
+
+class SourceRateLimited(CommandError):
+    def __init__(self, retry_at=None):
+        super().__init__('Source operation refused: rate_limited.')
+        self.retry_at = retry_at
+
+
+def retry_deadline(value):
+    """Interpret Retry-After without ever exposing a remote header in diagnostics."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    try:
+        if value.isascii() and value.isdigit():
+            if len(value) > 12:
+                return datetime.max.replace(tzinfo=timezone.utc)
+            return datetime.now(timezone.utc) + timedelta(seconds=int(value))
+        parsed = parsedate_to_datetime(value)
+        return parsed if parsed.tzinfo is not None else None
+    except OverflowError:
+        return datetime.max.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
 
 
 def resolve_public(host, port, timeout):
@@ -115,6 +142,8 @@ def fetch(endpoint, *, max_bytes, timeout, headers=None):
                                                'Accept-Encoding': 'identity', **(headers or {})})
         active_socket[0] = client.sock
         response = client.getresponse()
+        if response.status == 429:
+            raise SourceRateLimited(retry_deadline(response.getheader('Retry-After')))
         if response.status != 200:
             deny('http_status')
         if response.getheader('Content-Encoding', 'identity') != 'identity':

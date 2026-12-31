@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-The product is implemented for local development and isolated deployment verification. **No real source is approved, no production host is configured and no real email has been sent.** Use original fictional data and disposable accounts. Provider names, candidate URLs and fictional test approvals are not real permission evidence. An empty public catalog is correct until an exact source passes review.
+The product is implemented for local development and isolated deployment verification. No production host or real email delivery is established by this guide. Use original fictional data and disposable accounts for synthetic workflows. Provider names, candidate URLs and fictional test approvals are not real permission evidence. The [Jobicy review](source-evaluation-register.md#jobicy-public-api--2026-12-30) records an explicit public API reuse grant; that grant is distinct from human feature acceptance, an actually executed scoped approval and a measured live run. An empty public catalog is correct until a source is separately configured, approved and observed under its reviewed rights.
 
 Host development uses Python 3.12 and loopback PostgreSQL/Mailpit in Docker. `compose.production.yaml` supplies the separately operated container/TLS design; it is not permission to launch publicly. The protected operations tool runs on Linux/WSL and requires Docker Compose and `age` on PATH. Docker/host administrators are trusted and can inspect container credentials/volumes.
 
@@ -208,6 +208,43 @@ The scoped worker uses `run_source_worker --scope-key ...` (optional `--once`), 
 
 Do not run any of these against a real employer/feed until permission, access, method, content/field rights, attribution, retention/removal and actual source-specific semantics are reviewed. Greenhouse/Lever/JSON-LD support is bounded and does not imply pagination/detail fetching, guessed geography or partner-platform access.
 
+### Jobicy free public API scope
+
+The [2026-12-30 source-specific review](source-evaluation-register.md#jobicy-public-api--2026-12-30) records the official [Fair use](https://jobicy.com/jobs-rss-feed#japi-fair-use) and FAQ permissions: no account/key or separate provider permission is required for normal free API integrations, including commercial job boards, storage, caching, processing and redistribution. This covers scoped normalization, display, indexing and public API use, not employer-board scraping. The separately recorded operational review and live measurements are [below](#jobicy-live-cycle-evidence--2026-12-30).
+
+The scoped request is `https://jobicy.com/api/jobs?count=10&geo=canada&industry=engineering,data-science,cybersecurity`. Keep one bounded request per scheduled attempt, with the existing 256 KiB/100-record transport/parser ceilings. This is only the latest page of up to ten matching Canadian-eligible engineering, data-science or cybersecurity listings. Do not follow cursors, detail/application URLs or employer candidates; do not call it full feed traversal or complete Canadian/employer coverage. Full descriptions are usable only within the bounds and through the existing untrusted-content rendering boundary.
+
+The discovery feed covers seven publication days with a three-hour publication delay. Configured refresh is every four hours; Jobicy permits a new automated pass **no more than once hourly** (at least a one-hour interval), with scheduling away from minute 00. Stay within its shared 30 requests/second/IP ceiling, honor `Retry-After` on 429 and use bounded scheduling/backoff. Counts and actual run outcomes are operational evidence, not an inferred consequence of the rights grant.
+
+Clearly display **Jobicy** attribution with a visible source link. Every free-API Apply link must keep the original supplied Jobicy job-page `url`, not a guessed direct employer/ATS link. Preserve provenance in public API records; do not represent these as original postings. Structured salary values retain their supplied currency and period without conversion: Canadian eligibility does not mean CAD compensation.
+
+Never close missing jobs from this partial page or from absence in the seven-day feed. Jobicy's separate [status API](https://jobicy.com/jobs-rss-feed#japi-status-check) distinguishes active, closed and unknown; unknown is not confirmed closure, and status synchronization is not implemented by this one-page request. At ingestion, an already-passed supplied expiry yields a closed observation; otherwise a returned active listing is open at observation time, including with null expiry. Provider scheduled expiry is not persisted in the canonical schema, so exact future-timestamp closure is not guaranteed. Freshness rules hide stale observations, and separately reviewed expiry policies still apply; these controls do not prove real-time provider availability or authorize missing-snapshot closure. Keep closed/expired jobs out of active results and clearly unavailable in retained saved histories.
+
+Himalayas is a researched alternative, not this integration: [terms clause 113(c)](https://himalayas.app/terms) permits own-site/app display under conditions but prohibits onward third-party redistribution, including feeds and JobPosting structured data. Additional permission would be needed for this product's public API use. Existing requested ATS/employer candidates, Adzuna and Jooble retain their independent unresolved rights/credential gates.
+
+### Concurrent scheduling and initial-cycle evidence
+
+`python -m indexing.scheduler` is a standalone trusted-host orchestrator, **not** a shared Django worker. Each source runs in a fresh `run_source_worker --once --json` subprocess with its exact `jobindex_source_<scope_id>` login and its own environment. Sources run concurrently (default four; bounded 1–16); one failed source does not cancel another. `--loop` repeats complete cycles, reloading protected configuration each time. PostgreSQL leases, source-specific due times, advisory locks, reviewed intervals, bounded transport, SSRF DNS pinning, quotas and exponential backoff remain enforced inside each source worker. A second scheduler cannot bypass those protections.
+
+Keep both the scheduler manifest and every environment JSON **outside the repository** in operator-private storage. POSIX files must be regular, non-symlink, current-user-owned mode 600; on Windows provision and verify private NTFS ACLs separately (POSIX ownership/mode checks are unavailable). Never put real credentials in docs, registry files, arguments or checked-in examples. The orchestrator is trusted with all supplied source capabilities; children receive only an allowlisted system environment, explicit common worker settings, their own login/password/signing key and at most one explicitly supplied `JOBINDEX_SOURCE_*` secret. Shell secrets, proxy settings, mail/account/ops credentials and Python injection environment variables are not inherited. The child still verifies its actual database identity, bound source and current approval before access.
+
+Manifest schema: `{"version":1,"sources":[]}` is the valid no-approved-source configuration. Each nonempty source entry has exactly `scope_key`, `environment_file` (absolute path to its private JSON), and optionally `local_file` (the exact approved absolute local feed path). Environment JSON contains string keys/values: required `JOBINDEX_WORKER_USER`, `JOBINDEX_WORKER_PASSWORD`, `DJANGO_SECRET_KEY`; optional `JOBINDEX_ENV`, `JOBINDEX_DB_HOST`, `JOBINDEX_DB_PORT`, `JOBINDEX_DB_NAME`, `JOBINDEX_WORKER_SECRET_KEY`, `JOBINDEX_ALLOWED_HOSTS`, `JOBINDEX_SITE_URL` and one approved source-secret variable. Reusing one login for different entries is refused. These files never configure, enable or approve sources; provisioning and independently reviewed manifests remain prerequisites.
+
+```powershell
+.\.venv\Scripts\python.exe -m indexing.scheduler --manifest C:\private-jobindex\scheduler.json --once
+.\.venv\Scripts\python.exe -m indexing.scheduler --manifest C:\private-jobindex\scheduler.json --loop --poll-seconds 30 --concurrency 4
+```
+
+The first command is an actual live ingestion cycle, even when it correctly launches zero workers. A registry review alone is not a live cycle: `indexing/data/employer_candidates.json` supplies candidate/permission-skip counts only, never authorization or source credentials. Every cycle emits one machine-readable JSON line with candidate counts, `configured_sources`, `sources_attempted`, `sources_integrated`, distinct currently display/index-permitted `employers_observed`, collected/accepted/rejected postings, unique Canadian display-and-index-permitted job identities **observed in that cycle**, safe failure reasons, permission skips and elapsed duration. Source counts are not employer counts: one aggregator can supply multiple employers. Employer comparison keys stay private and no employer hashes are emitted in the report. Unknown subprocess outcomes are reported as `attempts_unknown`, not guessed failures or successful fetches. Successful empty or partial results do not imply a full employer catalog. An accepted posting is not necessarily Canadian, current, technology-relevant or permitted for publication. Zero indexed observations is not a claim that the persisted catalog is empty.
+
+Exact duplicate *candidates* compare only currently display/index-authorized Canadian facts (application URL, employer, title and explicitly permitted locations), without descriptions or private evidence. Within-source and cross-source candidate counts are separate. Hashes used internally for comparison are not emitted in the cycle report. This is detection, not automatic grouping or deletion: `duplicates.grouped` and `duplicates.removed` remain zero because the scheduler performs neither. Existing scoped identities and all source facts remain intact. A reviewer must use `deduplicate_jobs` for compatible exact groups, with its source locks and audit; already grouped job identities count once. No fuzzy matching, permission blending or synthetic comparison is performed.
+
+Expiry runs in each scheduled worker only where current authorization explicitly includes `remove` and a reviewed expiration policy; otherwise it is not silently invented. Public freshness already suppresses old records. Reviewed complete-snapshot removals remain independently guarded, and incomplete/rejected snapshots cannot close missing facts. Normalized updates retain source publication/update timestamps and observation/revision history, attribution obligations and approved application/source links. Workers never follow pagination, application links or candidates automatically. Greenhouse/Lever/JSON-LD/licensed JSON support is not a grant for other platforms; Workday private endpoints, Ashby aggregation, Adzuna and Jooble are not guessed or fetched without exact approved access/contracts.
+
+Cycle `postings_expired` and `postings_snapshot_closed` count audited source-state closures separately from duplicate handling; neither is physical deletion. `postings_metrics_scope` identifies completed-source observations and `postings_metrics_incomplete` warns when a failed/unknown worker may have fetched or committed work not represented in the summed posting counters.
+
+Private worker JSON includes safe run outcome/counts, source failure status and optional `expired` / `expiration_error`; no endpoint, credential, input body, file path or raw stderr is returned. Child stderr is discarded and stdout goes to an auto-unlinked private temporary file with a bounded report read and 180-second process timeout. A process timeout can leave a committed checkpoint/lease; subsequent cycles honor its real DB state rather than reporting invented completion. Collect private cycle JSON separately from public evidence and do not confuse operator test fixtures with real employer ingestion.
+
 ## Run PostgreSQL regressions
 
 Use an explicitly disposable database owned by the non-CREATEDB migrator:
@@ -253,9 +290,45 @@ Backup uses the read-only `jobindex_backup` login and RLS-aware `pg_dump`, strea
 
 Schedule backups, encrypted off-host copying/retention, restore drills and source-health monitoring on the trusted operator host. `source_status` exposes bounded private source metadata; readiness plus generic structured events support monitoring. No third-party paging/alerting destination, production backup schedule, measured RPO/RTO or on-call rota is silently provisioned.
 
+## Jobicy live-cycle evidence — 2026-12-30
+
+The exact scope `jobicy:public:canada:technology` was configured disabled using the real ops identity, provisioned with its own `jobindex_source_1` login, then enabled by operational authorization revision 1 referencing the official public reuse grant. This records the exercised source review, not a provider letter, deployment or human feature acceptance.
+
+| First cycle, 2026-12-30 05:50:36 UTC | Observed |
+| --- | ---: |
+| Configured / attempted / integrated source scopes | 1 / 1 / 1 |
+| Collected / normalized accepted / rejected records | 10 / 10 / 0 |
+| Unique Canadian display-and-index-permitted jobs observed | 3 |
+| Distinct employers among those permitted observations | 3 |
+| Duplicate candidates / grouped / removed | 0 / 0 / 0 |
+| Failed sources | 0 |
+| Expired / complete-snapshot closures | 0 / 0 |
+| Employer-board candidates / permission-skipped candidates | 121 / 121 |
+| Elapsed cycle time | 1.515 s |
+
+The source run correctly reports **partial**, not complete coverage. Seven accepted facts did not pass public eligibility/publication rules; accepted storage is not a public-job count. One aggregator source is not three employer-board integrations. A zero-duplicate ten-record sample does not measure dedupe quality. Do not extrapolate the sample to Canadian market coverage.
+
+The scheduler remains a local trusted-host process, polling due state every 30 seconds, with a four-hour source interval, max ten records, 256 KiB/30-second fetch bounds, six daily requests, three-failure suspension and a 300-second lease. Scoped freshness/expiry is six hours; the partial page never closes missing rows as a complete snapshot. No cursor traversal, separate provider status synchronization or exact future provider-expiry persistence is implemented. Old observations can be hidden even if a job remains available; current closure can lag until a refreshed observation/freshness cutoff. Supply a broader authorized contract before claiming complete or real-time coverage.
+
+At **23:17 UTC**, after resuming the workstation, the source status showed revision 1 enabled, two requests that day, last run 2, zero failures and next due at **2026-12-31 03:15 UTC**. The actual catalog still contained three qualifying rows, with a refreshed RevenueCat data-science role rather than the first sample's security role. Counts/titles change legitimately; the first-cycle table is timestamped historical measurement, not a frozen live catalog.
+
+The real restricted web identity served search, title sorting, exact USD salary filtering, details/attribution and supplied Jobicy Apply links. An original disposable `.invalid` account persisted an actual job save and saved search, then was deleted through the UI. Mobile 390px filters/details had no horizontal overflow or browser errors. Outbound application URLs were inspected, not visited; no real account email or notification was sent.
+
+Protected worker/configuration/review JSON and scheduler manifest reside outside the repository in `$HOME\.jobindex-local-sources`, with NTFS inheritance disabled and current-operator-only access. No password or signing key is documented or checked in. To resume the already provisioned local source:
+
+```powershell
+.\.venv\Scripts\python.exe -m indexing.scheduler --manifest "$HOME\.jobindex-local-sources\scheduler.json" --loop --poll-seconds 30 --concurrency 4
+```
+
+This command is local to the provisioned workstation; a fresh checkout requires independently provisioned roles, protected credentials and reviewed source manifests. PostgreSQL due state survives scheduler restarts. Stop the foreground process to stop scheduling; do not bypass due times to manufacture extra initial passes.
+
+Current verification: **243 PostgreSQL tests passed with two platform-specific skips** in 79.478 s; `npm run build:frontend`, `npm audit` (zero known findings) and the production Docker build passed. A separate disposable database also exercised two actual source-bound subprocesses concurrently (1.016 s), repeated not-due behavior, exact operator grouping and real withdrawal clearing. These fictional-source checks establish concurrency/isolation behavior; only the one Jobicy source supplied real feed metrics. Current visual fixtures and screenshots are described in [the frontend packet](frontend-review.md).
+
+No production host/domain, remote deployment, full-feed quality/relevance/load benchmark, independent penetration assessment or real email delivery is claimed. Requested ATS/employer platforms, Adzuna and Jooble retain their own documented rights/credential blockers.
+
 ## Integration verification evidence
 
-Executed locally on the final integration work with generated independent credentials, assistant-owned Docker projects, fictional `.invalid` accounts/endpoints and original data only:
+Historical integration work below used generated independent credentials, assistant-owned Docker projects, fictional `.invalid` accounts/endpoints and original data only; it predates the separately measured Jobicy/component revision above:
 
 - Integrated PostgreSQL suite: **all 193 tests passed on Linux** against the actual private PostgreSQL service. The final Windows CI-equivalent environment passed 192 with one symlink-privilege skip. Initial failures exposed a protected fixture-cleanup relationship and float4 rank cursor tie loss; both were corrected before these final runs.
 - Browser pagination on 45 permitted fictional rows: exact salary filters and tied ranks produced **20/20/5 distinct jobs**, preserved parameters and navigated backward to the identical second page; details rendered escaped source data. No external application link was followed.
@@ -270,7 +343,7 @@ Executed locally on the final integration work with generated independent creden
 - Official actionlint **v1.7.12** (release-asset digest verified) validated both workflows after correcting YAML scalar syntax. All **181** relative Markdown file/heading links resolved. A generated-secret/token scan across 194 publishable source/config/document files found no matches.
 - Cleanup removed only assistant-owned smoke projects/volumes, the label-checked recovery target/volume, fictional input scratch, encrypted recovery output, temporary age tool/identity and private environment file. Managed browser tabs and loopback server processes were closed. The built local image `jobindex-app:integration-smoke` remains; no user/default Docker project was removed.
 
-No production deployment, real source request, real email, measured source quality/relevance, production load result, agreed numeric SLO/cost/RPO/RTO acceptance or independent penetration assessment is claimed. CI/release definitions are supplied; remote workflow execution/publication is not implied by local command equivalents. Final PR records any later checks and exact cleanup state.
+This historical integration packet claims no production deployment, real source request, real email, source-quality/load acceptance or independent penetration assessment. Later Jobicy/component evidence is recorded separately above; CI/release definitions do not imply hosted execution.
 
 ## Executed verification
 
@@ -279,3 +352,24 @@ Earlier feature evidence remains in the associated PR history: [synthetic ingest
 ## Classification and publication verification
 
 The original-data classification/publication checks from ADR 0009 are retained in PR #2 and the integrated regressions. They are not legal approval or a representative real-source precision/recall study. Current integration evidence is above; [remaining launch gates](roadmap.md#remaining-launch-gates) are not waived.
+
+## Isolated fictional visual workspace
+
+Use this **local visual testing only** workspace to exercise the catalog UI without loading synthetic records into PostgreSQL, approving sources, creating accounts or contacting employers. Its 36 original fictional Canadian roles are not real vacancies. All employer names, descriptions and compensation are invented interface scenarios; they are not source permissions or ingestion evidence.
+
+From the host virtual environment:
+
+```powershell
+$env:JOBINDEX_ENV = "local"
+.\.venv\Scripts\python.exe manage.py run_local_visual --settings=jobindex.settings_visual --port 8001
+```
+
+Open `http://127.0.0.1:8001/`. The real restricted-web catalog can remain on port 8000; neither workspace shares records, sessions or accounts. No database credentials, migration, fixture import or source approval is required. The fixture profile uses Django's dummy database backend and an ephemeral process-only pagination signing key. Restarting it invalidates old page links.
+
+The launcher binds only `127.0.0.1` and accepts no host option. Settings require an explicit `JOBINDEX_ENV=local`; middleware independently rejects non-loopback peers, non-loopback hosts and all mutation methods. Forwarded headers cannot authorize a remote peer. Never publish or reverse-proxy this development server. The production URL configuration does not include these routes.
+
+The workspace renders the same catalog search, list, detail and fragment templates with `local_visual_fixture=True`. Every card and detail is labelled fictional; save, account and application actions are unavailable. Native links remain on this fixture origin. `/jobs/1/` is an example detail; `/locations/?q=Ottawa` supplies local fixture location suggestions. There are no account, notification, API-ingestion or application endpoints.
+
+Search uses case-insensitive all-word matching over the original fixture text, title-weighted recommendations, title sorting and newest-first sorting. It is a visual search implementation, not a replacement for the production PostgreSQL full-text relevance engine. Both use the shared validated filter vocabulary. Salary matching uses exact decimals, inclusive overlapping ranges, explicit currency/pay-period comparison, prediction opt-in and same-office location salary matching; it never converts currency or annualizes pay. The scenarios include hourly/day pay, a USD comparison, unknown compensation, an illustrative predicted range, one-sided bounds and multiple offices. Counts reflect actual filtered fixture rows; signed, filter-bound pages contain up to 20 rows.
+
+Fixture isolation and edge-case regressions live in `catalog.test_visual` and were included in the current 243-test PostgreSQL run. This setup section is not an additional test execution; current browser evidence is in the frontend packet.

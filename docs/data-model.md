@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Status: relational source facts, original synthetic ingestion, scoped live-adapter execution, lifecycle/grouping, public search/API, accounts/alerts and operational isolation are implemented locally. The owner authorized consolidated product completion; [current evidence](local-development.md#integration-verification-evidence) uses original fictional data only. No real source permission, production deployment or real email delivery is represented.
+Status: relational source facts, original synthetic ingestion, scoped live-adapter execution, lifecycle/grouping, public search/API, accounts/alerts and operational isolation are implemented locally. [Historical integration evidence](local-development.md#integration-verification-evidence) uses original fictional data; [Jobicy live evidence](local-development.md#jobicy-live-cycle-evidence--2026-12-30) separately records a reviewed public-API grant and bounded real ingestion. No production deployment or real email delivery is represented.
 
 The shared representation below retains its original-fixture contract. The integrated sections distinguish current public/source/personal behavior from historical synthetic feature scope; real rights/access and quantitative acceptance remain [launch gates](roadmap.md#remaining-launch-gates).
 

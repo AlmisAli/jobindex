@@ -1,0 +1,25 @@
+/* No preflight: preserve Django/native form and semantic-element fallbacks. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "flowbite/src/themes/default";
+/* Flowbite form resets assume preflight and embed data-URI icons, neither allowed
+   here. Keep native controls and the existing accessible local form styling. */
+@plugin "flowbite/plugin" {
+  forms: false;
+  charts: false;
+  datatables: false;
+  tooltips: false;
+  wysiwyg: false;
+}
+@source "../catalog/templates";
+@source "../accounts/templates";
+@source "../catalog/static/catalog/app.js";
+@source "./components.js";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@theme {
+  --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-50: #e6f1e9;
+  --color-brand-600: #17685c;
+  --color-brand-700: #12584d;
+}

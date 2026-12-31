@@ -43,6 +43,18 @@ class LiveTests(TransactionTestCase):
             evidence_reference='invented-test-grant',approver_role='invented-test-reviewer',
             decision_at=timezone.now()-timedelta(seconds=1),valid_until=timezone.now()+timedelta(days=1))
 
+    def test_rate_limit_defers_next_fetch_until_provider_retry_deadline(self):
+        from indexing.transport import SourceRateLimited
+        retry_at = timezone.now() + timedelta(hours=12)
+        with patch('indexing.worker.fetch', side_effect=SourceRateLimited(retry_at)):
+            with self.assertRaises(CommandError):
+                execute_source(self.scope.scope_key)
+        self.integration.refresh_from_db()
+        self.assertGreaterEqual(self.integration.next_due_at, retry_at)
+        with patch('indexing.worker.fetch') as fetch:
+            self.assertIsNone(execute_source(self.scope.scope_key))
+            fetch.assert_not_called()
+
     def ingest(self,key,rows=None,coverage='complete',observed_at=None):
         return ingest_live(self.scope.scope_key,key,payload(rows,coverage),self.auth.pk,observed_at=observed_at)
 
@@ -500,3 +512,26 @@ class LiveTests(TransactionTestCase):
             with self.assertRaises(CommandError):
                 execute_source(self.scope.scope_key, discovery_hosts=['careers.example.invalid'])
         self.assertFalse(SourceCandidate.objects.exists())
+
+    def test_fetch_metric_never_claims_request_for_not_due_or_revoked_source(self):
+        notifications = []
+        self.integration.next_due_at = timezone.now() + timedelta(hours=1)
+        self.integration.save(update_fields=['next_due_at'])
+        with patch('indexing.worker.fetch') as fetch:
+            self.assertIsNone(execute_source(self.scope.scope_key, on_fetch=lambda: notifications.append(True)))
+            fetch.assert_not_called()
+        self.assertEqual(notifications, [])
+        self.approval(self.scope, 'revoked', revision=2)
+        with patch('indexing.worker.fetch') as fetch:
+            with self.assertRaises(CommandError):
+                execute_source(self.scope.scope_key, on_fetch=lambda: notifications.append(True))
+            fetch.assert_not_called()
+        self.assertEqual(notifications, [])
+
+    def test_fetch_metric_records_failed_transport_attempt_without_leaking_error(self):
+        notifications = []
+        with patch('indexing.worker.fetch', side_effect=TimeoutError('secret-input')):
+            with self.assertRaisesMessage(CommandError, 'source_attempt_failed'):
+                execute_source(self.scope.scope_key, on_fetch=lambda: notifications.append(True))
+        self.assertEqual(notifications, [True])
+        self.assertFalse(IngestionRun.objects.exists())
