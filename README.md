@@ -4,6 +4,18 @@ A Canadian technology job search/indexing application built with Django and Post
 
 **Status: the local product now displays real Canadian-eligible technology listings from Jobicy's explicitly licensed free API, alongside a separate original-fictional visual workspace. No production deployment or real email delivery has occurred.** The first bounded live cycle collected ten records and published three qualifying jobs from three employers. This is not 100 integrated employer boards or full-feed coverage. Production hosting, additional source rights/access, real email verification and agreed quality/cost targets remain [launch gates](docs/roadmap.md#remaining-launch-gates).
 
+## Screenshots
+
+The responsive search workspace with the filter rail and detail panel, in light and dark, and the mobile detail page:
+
+| Desktop light | Desktop dark |
+| --- | --- |
+| ![Search workspace with filters and detail panel, light](docs/screenshots/search-desktop-light.webp) | ![Search workspace with filters and detail panel, dark](docs/screenshots/search-desktop-dark.webp) |
+
+![Mobile detail page at 360px](docs/screenshots/detail-mobile360-light.png)
+
+These captures come from the isolated local fictional workspace, where every listing is labelled as fictional and applications are disabled. The ordinary catalog is not deployed, so there is no public instance of the real product to capture. The full set, including tablet widths and the older component revision, is in the [frontend review packet](docs/frontend-review.md).
+
 ## Implemented product
 
 - Source-scoped registry/review history and disabled-by-default adapters: licensed canonical JSON, Greenhouse Job Board JSON, Lever postings JSON, bounded employer-page JSON-LD and Jobicy's public remote Jobs API. Provider support is not permission to use a provider or employer; [Jobicy's explicit reuse grant](docs/source-evaluation-register.md#jobicy-public-api--2026-12-30) covers only its reviewed feed scope.
